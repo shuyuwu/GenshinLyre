@@ -120,3 +120,10 @@ test('case equivalence applies to ASCII note keys and preserves invalid characte
     expect(result).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.objectContaining({ code: 'character', column: 2 })]) });
   }
 });
+
+test('a lone boundary line adds no beat while a double boundary retains an empty beat', () => {
+  const result = prepareScore({ title: 'Song', originalBpm: 60, rawText: '/S/\n/\n/D/' });
+  if (!result.ok) throw new Error('Expected valid score');
+  expect(result.score.beats).toHaveLength(2);
+  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([500, 1500]);
+});

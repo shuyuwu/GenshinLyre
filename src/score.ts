@@ -41,6 +41,7 @@ export function prepareScore(input: ScoreInput): PreparedScore {
     const hasStart = text.startsWith('/');
     const bounded = `${hasStart ? '' : '/'}${text}${text.endsWith('/') ? '' : '/'}`;
     normalized.push(bounded);
+    if (bounded === '/') return;
     let column = hasStart ? leading + 2 : leading + 1;
     bounded.slice(1, -1).split('/').forEach((part, beatIndex) => {
       const line = lineIndex + 1;

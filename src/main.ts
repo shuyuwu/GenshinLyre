@@ -48,7 +48,7 @@ function render(state: AudioState, held: ReadonlySet<string>) {
 const input = createBrowserInput();
 const app = createApplication(input, createBrowserSound(), render);
 enable.onclick = () => { void app.initialize(); };
-const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, app.previewScore, language);
+const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, app.previewScore, language, score => { void app.selectScore(score); });
 select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; app.refresh(); editor.setLanguage(language); };
 keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
   button.addEventListener('pointerdown', event => {
@@ -69,3 +69,42 @@ keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
 window.addEventListener('pagehide', event => {
   if (event.persisted) input.clear(); else app.dispose();
 });
+
+const playbackHost = document.createElement('section');
+playbackHost.hidden = true; root.querySelector('main')!.insertBefore(playbackHost, root.querySelector('#score-editor'));
+playbackHost.innerHTML = `<h2 id="playback-title"></h2><p id="playback-phase"></p><div class="playback-controls"><button id="pause-playback"></button><button id="resume-playback"></button><button id="restart-playback"></button><label><span id="rate-label"></span><input id="playback-rate" type="range" min="25" max="150" step="5" value="100"><output id="rate-value"></output></label></div><p id="event-hints"></p><progress id="playback-progress" max="1"></progress><div id="nearby-score"></div>`;
+let playbackView: { snapshot: import('./playback').PlaybackSnapshot; score: import('./score').ValidScore } | undefined;
+function renderPlayback() {
+  if (!playbackView) return;
+  const { snapshot: s, score } = playbackView;
+  playbackHost.hidden = false;
+  const zh = language === 'zh';
+  playbackHost.querySelector('#playback-title')!.textContent = score.title;
+  playbackHost.querySelector('#playback-phase')!.textContent = ({ idle: zh ? '未开始' : 'Idle', running: zh ? '正在试听' : 'Playing', paused: zh ? '已暂停 · 请主动继续' : 'Paused · Resume when ready', ended: zh ? '试听结束' : 'Finished' })[s.phase];
+  const pause = playbackHost.querySelector<HTMLButtonElement>('#pause-playback')!;
+  pause.textContent = zh ? '暂停' : 'Pause'; pause.disabled = s.phase !== 'running';
+  const resume = playbackHost.querySelector<HTMLButtonElement>('#resume-playback')!;
+  resume.textContent = zh ? '继续' : 'Resume'; resume.disabled = s.phase !== 'paused';
+  playbackHost.querySelector('#restart-playback')!.textContent = zh ? '重来' : 'Restart';
+  playbackHost.querySelector('#rate-label')!.textContent = zh ? '速度倍率' : 'Playback speed';
+  playbackHost.querySelector<HTMLInputElement>('#playback-rate')!.value = String(s.rate * 100);
+  playbackHost.querySelector('#rate-value')!.textContent = `${Math.round(s.rate * 100)}%`;
+  playbackHost.querySelector('#event-hints')!.textContent = `${zh ? '当前' : 'Current'}: ${s.current.join('') || '—'} · ${zh ? '下一事件' : 'Next'}: ${s.next.join('') || '—'} · ${zh ? '拍' : 'Beat'} ${s.beat}`;
+  playbackHost.querySelector<HTMLProgressElement>('#playback-progress')!.value = s.progress;
+  const nearby = playbackHost.querySelector('#nearby-score')!; nearby.replaceChildren();
+  score.rawText.split(/\r\n|\r|\n/).forEach((line, i) => {
+    if (s.phase === 'running' && Math.abs(i + 1 - s.line) > 2) return;
+    const pre = document.createElement('pre'); pre.textContent = line;
+    pre.classList.toggle('current-line', i + 1 === s.line); nearby.append(pre);
+  });
+  root.querySelectorAll<HTMLElement>('[data-note]').forEach(key => {
+    key.classList.toggle('target-note', s.phase !== 'ended' && s.current.includes(key.dataset.note!));
+    key.classList.toggle('next-note', s.phase !== 'ended' && s.next.includes(key.dataset.note!));
+  });
+}
+app.onPlayback((snapshot, score) => { playbackView = { snapshot, score }; renderPlayback(); });
+for (const type of ['pause', 'resume', 'restart'] as const) playbackHost.querySelector<HTMLButtonElement>(`#${type}-playback`)!.onclick = () => app.control({ type, now: performance.now() });
+playbackHost.querySelector<HTMLInputElement>('#playback-rate')!.oninput = event => app.control({ type: 'rate', rate: Number((event.target as HTMLInputElement).value) / 100, now: performance.now() });
+window.addEventListener('blur', () => app.control({ type: 'pause', now: performance.now() }));
+document.addEventListener('visibilitychange', () => { if (document.hidden) app.control({ type: 'pause', now: performance.now() }); });
+select.addEventListener('change', renderPlayback);

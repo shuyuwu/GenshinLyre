@@ -11,4 +11,5 @@ export interface Input {
 export interface Sound {
   initialize(): Promise<void>;
   play(output: PerformanceOutput): void;
+  cancel(runId: string): void;
 }

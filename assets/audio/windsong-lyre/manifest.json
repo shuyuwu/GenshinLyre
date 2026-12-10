@@ -1,0 +1,196 @@
+{
+  "instrument": "风物之诗琴",
+  "sourceSite": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/",
+  "retrievedOn": "2026-12-09",
+  "samples": [
+    {
+      "file": "1-.mp3",
+      "key": "z",
+      "degree": 1,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/1-.mp3",
+      "bytes": 47468,
+      "sha256": "8081dc4203bc1c563d5325f379f3c46ac34966cc5a621a6edea927bbf7932133"
+    },
+    {
+      "file": "2-.mp3",
+      "key": "x",
+      "degree": 2,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/2-.mp3",
+      "bytes": 43244,
+      "sha256": "8703d724446ebc73beb5539d0b58c82d675857c8e5019ffcf705e1fadc656619"
+    },
+    {
+      "file": "3-.mp3",
+      "key": "c",
+      "degree": 3,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/3-.mp3",
+      "bytes": 47468,
+      "sha256": "9edd7ab672c73eb5703b9f416441cb5d6a6352d621368ac1669ef4ed3585209c"
+    },
+    {
+      "file": "4-.mp3",
+      "key": "v",
+      "degree": 4,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/4-.mp3",
+      "bytes": 42476,
+      "sha256": "235925e3efcfe2b34c50c74687dca3c16c6ceb8c88fab37a681b324bcea6a274"
+    },
+    {
+      "file": "5-.mp3",
+      "key": "b",
+      "degree": 5,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/5-.mp3",
+      "bytes": 46316,
+      "sha256": "7560d897f36c0aa619800e2b1c6e5b37f220530fe231e676a3f70062bf41d497"
+    },
+    {
+      "file": "6-.mp3",
+      "key": "n",
+      "degree": 6,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/6-.mp3",
+      "bytes": 44780,
+      "sha256": "b79e3e91449730730feda78a49647e430e853b599b5d5ccfae23b0b388de0797"
+    },
+    {
+      "file": "7-.mp3",
+      "key": "m",
+      "degree": 7,
+      "register": "low",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/7-.mp3",
+      "bytes": 47468,
+      "sha256": "61887022d0f59c4163ca0bd2372ccc3715cc1068884bfeafbbea535ddfa1b157"
+    },
+    {
+      "file": "1.mp3",
+      "key": "a",
+      "degree": 1,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/1.mp3",
+      "bytes": 45548,
+      "sha256": "3210b22011ef27a4d596aec37ff600cec7a9101e814aa274bf7dba469915e4f1"
+    },
+    {
+      "file": "2.mp3",
+      "key": "s",
+      "degree": 2,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/2.mp3",
+      "bytes": 42092,
+      "sha256": "aa52c7a8c5e64f94fdde0ef7de172ddefe52540f0e2f36715fbbc535a67bf2b5"
+    },
+    {
+      "file": "3.mp3",
+      "key": "d",
+      "degree": 3,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/3.mp3",
+      "bytes": 43628,
+      "sha256": "3bf464ad72a475f384cb041ded372016430e6cf934fd221b72ad4af65514148c"
+    },
+    {
+      "file": "4.mp3",
+      "key": "f",
+      "degree": 4,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/4.mp3",
+      "bytes": 40172,
+      "sha256": "2af6ef6d8ae5be8e18fffe262c3bbdddd00a303ed4f1295dc4b3acd1548136c9"
+    },
+    {
+      "file": "5.mp3",
+      "key": "g",
+      "degree": 5,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/5.mp3",
+      "bytes": 41324,
+      "sha256": "2304cfcdb7bc9ae19615a3e32a94a3ad387f7ff55f65c96b1b775ddb7ef6a5a4"
+    },
+    {
+      "file": "6.mp3",
+      "key": "h",
+      "degree": 6,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/6.mp3",
+      "bytes": 37100,
+      "sha256": "cf27ef1bc83b00c5ff126d9baee9ebe3485325538d57af3a7d7963f765c4f903"
+    },
+    {
+      "file": "7.mp3",
+      "key": "j",
+      "degree": 7,
+      "register": "middle",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/7.mp3",
+      "bytes": 37868,
+      "sha256": "ee35e9a64b6d2be4004087efa9bcb0b55a2e1a7535a47950d49c2624ac2e5b83"
+    },
+    {
+      "file": "1+.mp3",
+      "key": "q",
+      "degree": 1,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/1+.mp3",
+      "bytes": 32876,
+      "sha256": "c52f79169f7e3ba4862863b604f3028508ca265f17b9edf7de4a072396c9a3a6"
+    },
+    {
+      "file": "2+.mp3",
+      "key": "w",
+      "degree": 2,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/2+.mp3",
+      "bytes": 30956,
+      "sha256": "466afaa59e7b854073bb54215283ab8b0c02b63fd2d64a491a4b4bf77f59bcfa"
+    },
+    {
+      "file": "3+.mp3",
+      "key": "e",
+      "degree": 3,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/3+.mp3",
+      "bytes": 27116,
+      "sha256": "6edf957d86a5b258899e57955b733d112e860bff0fd177ce72db0164626b2933"
+    },
+    {
+      "file": "4+.mp3",
+      "key": "r",
+      "degree": 4,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/4+.mp3",
+      "bytes": 26348,
+      "sha256": "5a6def5f2bba6e3439e85912f7af037fb4c8cbc6699b6c2216db54f9be7e9f52"
+    },
+    {
+      "file": "5+.mp3",
+      "key": "t",
+      "degree": 5,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/5+.mp3",
+      "bytes": 20972,
+      "sha256": "0831ef4e6d8e9cfd9f798e56a07366ca084245970e5b396700cf8b8f72de49fb"
+    },
+    {
+      "file": "6+.mp3",
+      "key": "y",
+      "degree": 6,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/6+.mp3",
+      "bytes": 28652,
+      "sha256": "bb0ed6eaaa7609041b68754a8a9df6c05bf20f4cddc874c2e3a479c8105b874f"
+    },
+    {
+      "file": "7+.mp3",
+      "key": "u",
+      "degree": 7,
+      "register": "high",
+      "source": "https://windsonglyre.xcnahida.cn/WindsongLyre-Sim/instruments/windsong_lyre/audio/7+.mp3",
+      "bytes": 17900,
+      "sha256": "75ffc54a8dc829c73a18f4a0c7efb5461cbc92c8aaa7a04f52093d37c078b55c"
+    }
+  ]
+}

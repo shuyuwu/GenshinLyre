@@ -10,7 +10,7 @@ export type ScoreError = Readonly<{
   params: Readonly<{ example: string; value?: string }>;
 }>;
 export type ValidScore = Readonly<{
-  title: string; originalBpm: number; rawText: string; beats: readonly ScoreBeat[];
+  title: string; originalBpm: number; rawText: string; normalizedText: string; beats: readonly ScoreBeat[];
   events: readonly ScoreEvent[]; duration: number;
   contentId: Readonly<{ version: 1; value: string }>;
 }>;
@@ -91,7 +91,7 @@ export function prepareScore(input: ScoreInput): PreparedScore {
         groups.push(Object.freeze({ events: Object.freeze(groupEvents) }));
         events.push(...groupEvents);
       });
-      beats.push(Object.freeze({ line, lineBeat, groups: Object.freeze(groups) }));
+      beats.push(Object.freeze({ line: normalized.length, lineBeat, groups: Object.freeze(groups) }));
       column += part.length + 1;
     });
   });
@@ -101,7 +101,7 @@ export function prepareScore(input: ScoreInput): PreparedScore {
   // v1 grammar: '/' delimits beats, ' ' groups, ',' events, '+' sorted chord keys.
   // Delimiters cannot occur in note keys. Metadata and BPM are deliberately excluded.
   const value = beats.map(beat => beat.groups.map(group => group.events.map(event => event.notes.join('+')).join(',')).join(' ')).join('/');
-  const score = Object.freeze({ title: input.title.trim(), originalBpm: input.originalBpm, rawText: input.rawText,
+  const score = Object.freeze({ title: input.title.trim(), originalBpm: input.originalBpm, rawText: input.rawText, normalizedText: base.normalizedText,
     beats: Object.freeze(beats), events: Object.freeze(events), duration: beats.length * beatDuration,
     contentId: Object.freeze({ version: 1 as const, value }) });
   return Object.freeze({ ...base, ok: true, score });

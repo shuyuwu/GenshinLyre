@@ -92,7 +92,7 @@ function renderPlayback() {
   playbackHost.querySelector('#event-hints')!.textContent = `${zh ? '当前' : 'Current'}: ${s.current.join('') || '—'} · ${zh ? '下一事件' : 'Next'}: ${s.next.join('') || '—'} · ${zh ? '拍' : 'Beat'} ${s.beat}`;
   playbackHost.querySelector<HTMLProgressElement>('#playback-progress')!.value = s.progress;
   const nearby = playbackHost.querySelector('#nearby-score')!; nearby.replaceChildren();
-  score.rawText.split(/\r\n|\r|\n/).forEach((line, i) => {
+  score.normalizedText.split('\n').forEach((line, i) => {
     if (s.phase === 'running' && Math.abs(i + 1 - s.line) > 2) return;
     const pre = document.createElement('pre'); pre.textContent = line;
     pre.classList.toggle('current-line', i + 1 === s.line); nearby.append(pre);

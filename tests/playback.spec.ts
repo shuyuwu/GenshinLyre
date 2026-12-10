@@ -133,3 +133,29 @@ test('three groups preview and schedule real audio from the beat start', async (
   await page.locator('#language').selectOption('zh');
   await expect(page.locator('#editor-intro')).toContainText('各组平分一拍');
 });
+
+test('playback lines index normalized text while errors retain original input coordinates', () => {
+  const result = prepareScore({ title: 'Lines', originalBpm: 60, rawText: '\n s \r\n \r\n/\r\n d\n' });
+  if (!result.ok) throw new Error('Expected valid score');
+  expect(result.score.normalizedText).toBe('/S/\n/\n/D/');
+  expect(result.score.beats.map(beat => beat.line)).toEqual([1, 3]);
+  const player = createPlayback(result.score);
+  expect(player.dispatch({ type: 'start', now: 0 }).snapshot.line).toBe(1);
+  expect(player.dispatch({ type: 'tick', now: 1000 }).snapshot.line).toBe(3);
+  const invalid = prepareScore({ title: 'Lines', originalBpm: 60, rawText: '\n s \n\n /-/ ' });
+  expect(invalid).toMatchObject({ ok: false, errors: [expect.objectContaining({ line: 4, column: 3 })] });
+});
+
+test('playing score displays normalized lines and highlights the next normalized line', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#language').selectOption('en');
+  await page.getByLabel('Song title', { exact: true }).fill('Normalized lines');
+  const rawText = '\n s \n\n/\n d\n';
+  await page.getByLabel('Score text', { exact: true }).fill(rawText);
+  await page.getByRole('button', { name: 'Preview score' }).click();
+  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await expect(page.locator('#nearby-score pre')).toHaveText(['/S/', '/', '/D/']);
+  await expect(page.locator('#nearby-score .current-line')).toHaveText('/S/');
+  await expect(page.locator('#nearby-score .current-line')).toHaveText('/D/');
+  await expect(page.getByLabel('Score text', { exact: true })).toHaveValue(rawText);
+});

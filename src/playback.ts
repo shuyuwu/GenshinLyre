@@ -27,13 +27,13 @@ export function createPlayback(score: ValidScore) {
       if (action.type === 'pause' || action.type === 'rate' || action.type === 'restart' || action.type === 'start') {
         cancel = runId || undefined;
         // Events at the pause instant have already triggered; never replay them.
-        remaining = timeline.events.filter(event => event.at > position);
+        remaining = timeline.events.filter(event => event.at > position || (phase === 'idle' && event.at === position));
         if (phase === 'running') phase = 'paused';
       }
       if (action.type === 'rate') {
         position = position * rate / action.rate;
         rate = action.rate; timeline = timelineAt(score, rate);
-        remaining = timeline.events.filter(event => event.at > position);
+        remaining = timeline.events.filter(event => event.at > position || (phase === 'idle' && event.at === position));
       }
       if (action.type === 'start' || action.type === 'restart') {
         position = 0; remaining = timeline.events;

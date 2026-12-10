@@ -4,7 +4,7 @@ export type ScoreInput = Readonly<{ title: string; originalBpm: number; rawText:
 export type ScoreEvent = Readonly<{ id: string; notes: readonly Note[]; at: number; beat: number; group: number }>;
 export type ScoreGroup = Readonly<{ events: readonly ScoreEvent[] }>;
 export type ScoreBeat = Readonly<{ line: number; lineBeat: number; groups: readonly ScoreGroup[] }>;
-export type ScoreErrorCode = 'title' | 'bpm' | 'empty' | 'character' | 'unpaired' | 'nested' | 'chordWhitespace' | 'emptyChord' | 'duplicate' | 'groups' | 'overflow';
+export type ScoreErrorCode = 'title' | 'bpm' | 'empty' | 'character' | 'unpaired' | 'nested' | 'chordWhitespace' | 'emptyChord' | 'duplicate';
 export type ScoreError = Readonly<{
   code: ScoreErrorCode; line: number; beat: number; column: number;
   params: Readonly<{ example: string; value?: string }>;
@@ -61,7 +61,6 @@ export function prepareScore(input: ScoreInput): PreparedScore {
           if (char === ')') depth = Math.max(0, depth - 1);
         }
       }
-      if (tokens.length > 2) addError('groups', line, lineBeat, column, '/A S/D/');
       tokens.forEach((token, groupIndex) => {
         const parsed: { notes: Note[]; offset: number }[] = [];
         const error = (code: ScoreErrorCode, offset: number, example: string, value?: string) => addError(code, line, lineBeat, column + token.offset + offset, example, value);
@@ -85,11 +84,8 @@ export function prepareScore(input: ScoreInput): PreparedScore {
           } else if (char === ')') error('unpaired', i, '/(SQ)/');
           else error('character', i, '/S//D/', char);
         }
-        const fraction = tokens.length === 1 ? 0.5 : groupIndex === 0 ? 0.25 : 0.75;
-        const end = tokens.length === 1 || groupIndex > 0 ? 1 : 0.5;
         const groupEvents = parsed.map((event, eventIndex) => {
-          const offset = fraction * beatDuration + eventIndex * 60;
-          if (validBpm && offset >= end * beatDuration) error('overflow', event.offset, '/S/D/');
+          const offset = (groupIndex + eventIndex / parsed.length) * beatDuration / tokens.length;
           return Object.freeze({ id: `${beats.length + 1}:${groupIndex + 1}:${eventIndex + 1}`, notes: Object.freeze(event.notes), at: beats.length * beatDuration + offset, beat: beats.length + 1, group: groupIndex + 1 });
         });
         groups.push(Object.freeze({ events: Object.freeze(groupEvents) }));

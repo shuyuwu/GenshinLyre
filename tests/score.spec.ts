@@ -8,17 +8,20 @@ test('prepare pasted lines and share original-speed and half-speed event times',
   expect(result.score.title).toBe('Song');
   expect(result.original.rawText).toBe('/sd\n\nD/');
   expect(result.normalizedText).toBe('/SD/\n/D/');
-  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([500, 560, 1500]);
-  expect(timelineAt(result.score, 0.5).events.map(event => event.at)).toEqual([1000, 1120, 3000]);
+  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([0, 500, 1000]);
+  expect(timelineAt(result.score, 0.5).events.map(event => event.at)).toEqual([0, 1000, 2000]);
 });
 
 for (const [text, times, notes] of [
-  ['/(SQ)/', [500], [['Q', 'S']]],
-  ['/SD/', [500, 560], [['S'], ['D']]],
-  ['/S D/', [250, 750], [['S'], ['D']]],
-  ['/(MY) (BT) /', [250, 750], [['M', 'Y'], ['B', 'T']]],
-  ['/(BW) (XS)D/', [250, 750, 810], [['B', 'W'], ['S', 'X'], ['D']]],
-  ['/S B/\n/G E/', [250, 750, 1250, 1750], [['S'], ['B'], ['G'], ['E']]],
+  ['/(SQ)/', [0], [['Q', 'S']]],
+  ['/SD/', [0, 500], [['S'], ['D']]],
+  ['/(BW) QQ/', [0, 500, 750], [['B', 'W'], ['Q'], ['Q']]],
+  ['/QWQ/', [0, 1000 / 3, 2000 / 3], [['Q'], ['W'], ['Q']]],
+  ['/(SQ)QD/', [0, 1000 / 3, 2000 / 3], [['Q', 'S'], ['Q'], ['D']]],
+  ['/S D/', [0, 500], [['S'], ['D']]],
+  ['/(MY) (BT) /', [0, 500], [['M', 'Y'], ['B', 'T']]],
+  ['/(BW) (XS)D/', [0, 500, 750], [['B', 'W'], ['S', 'X'], ['D']]],
+  ['/S B/\n/G E/', [0, 500, 1000, 1500], [['S'], ['B'], ['G'], ['E']]],
 ] as const) {
   test(`requirements example ${text}`, () => {
     const result = prepareScore({ title: 'Song', originalBpm: 60, rawText: text });
@@ -34,15 +37,15 @@ test('blank lines share boundaries while inline empty beats remain in the timeli
   if (!result.ok) throw new Error('Expected valid score');
   expect(result.normalizedText).toBe('/S/\n//D/ /');
   expect(result.score.beats).toHaveLength(4);
-  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([500, 2500]);
+  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([0, 2000]);
   expect(timelineAt(result.score, 1, { start: 2, end: 2 })).toMatchObject({ events: [], duration: 1000 });
-  expect(timelineAt(result.score, 1, { start: 3, end: 4 }).events.map(event => event.at)).toEqual([500]);
+  expect(timelineAt(result.score, 1, { start: 3, end: 4 }).events.map(event => event.at)).toEqual([0]);
 });
 
 for (const [text, code, column] of [
   ['/S-/', 'character', 3], ['/(SQ/', 'unpaired', 2], ['/S)/', 'unpaired', 3],
   ['/((SQ))/', 'nested', 3], ['/(S Q)/', 'chordWhitespace', 4],
-  ['/()/', 'emptyChord', 2], ['/(Ss)/', 'duplicate', 4], ['/A S D/', 'groups', 2],
+  ['/()/', 'emptyChord', 2], ['/(Ss)/', 'duplicate', 4],
 ] as const) {
   test(`locate ${code} in ${text} and retain correction parameters`, () => {
     const result = prepareScore({ title: 'Song', originalBpm: 60, rawText: `S\n/D${text}` });
@@ -52,15 +55,6 @@ for (const [text, code, column] of [
     expect(result.original.rawText).toBe(`S\n/D${text}`);
   });
 }
-
-test('events must be strictly before the group end at original BPM', () => {
-  for (const [rawText, originalBpm] of [['/SDF/', 300], ['/SD A/', 250], ['/A SD/', 250], ['/ASDFGHJQWE/', 60]] as const) {
-    const result = prepareScore({ title: 'Song', originalBpm, rawText });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.some(error => error.code === 'overflow')).toBe(true);
-  }
-  expect(prepareScore({ title: 'Song', originalBpm: 249, rawText: '/SD A/' }).ok).toBe(true);
-});
 
 test('title, BPM and empty-score validation cannot produce a playable score', () => {
   for (const originalBpm of [19, 301, 60.5, NaN, Infinity]) {
@@ -125,5 +119,25 @@ test('a lone boundary line adds no beat while a double boundary retains an empty
   const result = prepareScore({ title: 'Song', originalBpm: 60, rawText: '/S/\n/\n/D/' });
   if (!result.ok) throw new Error('Expected valid score');
   expect(result.score.beats).toHaveLength(2);
-  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([500, 1500]);
+  expect(timelineAt(result.score).events.map(event => event.at)).toEqual([0, 1000]);
+});
+
+
+test('arbitrary groups and dense events evenly share each beat at every speed', () => {
+  const prepared = prepareScore({ title: 'Song', originalBpm: 60, rawText: '/SD F QWE/' });
+  if (!prepared.ok) throw new Error('Expected valid score');
+  const expected = [0, 1000 / 6, 1000 / 3, 2000 / 3, 7000 / 9, 8000 / 9];
+  for (const rate of [0.25, 0.5, 1, 1.5]) {
+    const timeline = timelineAt(prepared.score, rate);
+    timeline.events.forEach((event, i) => expect(event.at).toBeCloseTo(expected[i] / rate));
+    expect(timeline.duration).toBe(1000 / rate);
+    expect(timeline.events.at(-1)!.at).toBeLessThan(timeline.duration);
+  }
+  for (const rawText of ['/A S D/', '/SDF/', '/SD A/', '/A SD/', `/${'Q'.repeat(100)}/`]) {
+    const result = prepareScore({ title: 'Dense', originalBpm: 300, rawText });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('Expected valid dense score');
+    expect(result.score.events[0].at).toBe(0);
+    expect(result.score.events.at(-1)!.at).toBeLessThan(200);
+  }
 });

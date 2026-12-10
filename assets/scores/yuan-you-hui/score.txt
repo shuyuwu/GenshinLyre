@@ -1,0 +1,80 @@
+(ZQ) B /G E /(SQ) /(BG) E /
+(ZQ) B /G E /(SJ) /(BQ) /
+N C /G E /(DQ) /(CG) E /
+(NQ) C /G E /(DJ) /C Q /
+
+V A /G E /(DQ) /(AG) E /
+(VQ) A /G E /D W /(AQ) /
+(BQ) X /A S /G / /
+(BS) /B /(XBD) F / D /
+
+(ZBE) /B D /(AW) /B D /
+(ZAQ) /B D /(MJ) /A /
+(NAG) /B D /A /B (DH) /
+(NAG) /B D /M / A /
+
+(VAE) /B D /(AW) /B D /
+(VAQ) /B D /(DW) S /A /
+(BAQ) /B D / /B S /
+(BJ) /A S /(BD) F / D /
+
+
+Z B /S Q /(DQ) H /(SQ) (BH) /
+(ZQ) (BH) /(SQ) H /(DQ) W /(SQ) B /
+(NQ) C /A Q /(DQ) H /(AQ) (CH) /
+(NQ) (CH) /(AQ) H /(DG) H /(AQ) C /
+
+(VQ) Z /A Q /(DQ) H /(DQ) (AH) /
+(VQ) (ZH) /(AQ) H /(DQ) W /(DE) A /
+(BQ) X /S Q /(GQ) H /(SQ) (AH) /
+(BQ) (XG) /(SH) E /(GW) E /(SE) A /
+
+Z B /S Q /(DQ) H /(SQ) (BH) /
+(ZQ) (BH) /(SQ) H /(DQ) W /(SQ) B /
+(NQ) C /A Q /(DQ) H /(AQ) (CH) /
+(NQ) (CH) /(AQ) H /(DG) H /(AQ) C /
+
+(VQ) Z /A QQ/(DQ) H /(DQ) (AH) /
+(VQ) (ZH) /(AQ) H /(DQ) W /(DE) A /
+(BQ) X /S Q /(GQ) H /(SQ) (AH) /
+(BQ) XT/S T /G E /S A /
+
+V Z /(DY) Y /(GY) T /(DT) (AE) /
+(VT) (ZE) /(GE) /G D /(DE) (AT) /
+(NY) C /(AT) E /(DT) /(AY) C /
+(BE) (XW) /(SQ) /B N /A B /
+
+X (NE) /(ST) E /(DE) W/S (NQ) /
+X (NE) /(ST) E /(DE) W/S (NQ) /
+B (XY) /S (GT) / (SG) / B /
+(BSG) / /(XB) T /R E /
+
+(ZW) B /(SQ) Q /D G /(SQ) (BW) /
+(ZE) B /(ST) T /D T /(SR) (BE) /
+(NW) C /(AQ) Q /D G /(AQ) (CW) /
+(NE) C /(AQ) Q /D T /(AR) (CE) /
+
+(VW) (ZE) /(GE) W /(DW) E /(SE) (AW) /
+(CW) B /(SE) Q /D Q /(SH) (BQ) /
+(XW) (NE) /(SE) W /(GW) E /(SE) (NW) /
+(BE) X /(SR) R /(BS) T /R E /
+
+(ZW) B /(SQ) Q /D G /(SQ) (BW) /
+(ZE) B /(ST) T /D T /(SR) (BE) /
+(NW) C /(SQ) Q /D G /(SQ) (CW) /
+(NE) C /(SQ) Q /D T /(SR) (CE) /
+
+(VW) (ZE) /(GE) W /(DW) E /(SE) (AW) /
+(CW) B /(SE) Q /D Q /(SH) (BQ) /
+(XW) (NE) /(SE) W /(GW) /(SQ) (NQ) /
+(BSW) E /E W /(XBW) /Q Q /
+
+(ZBE) /B D /(AW) /B D /
+(ZAQ) /B D /(MJ) /A /
+(NAG) /B D /A /B (DH) /
+(NAG) /B D /M / A /
+
+(VAE) /B D /(AW) /B D /
+(VAQ) /B D /(DW) S /A /
+(BAQ) /B D / /B S /
+(BJ) /A S /(BD) F / D /

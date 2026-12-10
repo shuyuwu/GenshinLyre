@@ -1,0 +1,19 @@
+{
+  "title": "园游会",
+  "artist": "周杰伦",
+  "bpm": 122,
+  "scoreFile": "score.txt",
+  "purpose": "测试曲谱",
+  "scoreSource": "用户提供，保留原始谱文；不含聊天中的 Markdown 换行转义符。",
+  "tempoNote": "测试默认采用约 122 BPM。来源存在 61 BPM 的半速记拍以及 120 BPM 等版本，尚未通过此键盘谱与原曲对齐确认。",
+  "tempoSources": [
+    {
+      "url": "https://chordu.com/chords-tabs-%E5%9B%AD%E6%B8%B8%E4%BC%9A-%E5%91%A8%E6%9D%B0%E4%BC%A6-%E6%AD%8C%E8%AF%8D%E7%89%88--id_V0NK8fRwp5E",
+      "reportedBpm": 121.95
+    },
+    {
+      "url": "https://www.guitarworld.com.cn/pu/q92935",
+      "reportedBpm": 61
+    }
+  ]
+}

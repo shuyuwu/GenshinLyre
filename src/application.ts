@@ -1,3 +1,4 @@
+import { prepareScore } from './score';
 import type { Input, Sound } from './contracts';
 export type AudioState = 'locked' | 'loading' | 'ready' | 'error';
 export function createApplication(input: Input, sound: Sound, render: (state: AudioState, held: ReadonlySet<string>) => void) {
@@ -23,5 +24,5 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
     display();
   });
   display();
-  return { initialize, virtual: input.virtual, refresh: display, dispose() { unsubscribe(); input.dispose(); } };
+  return { previewScore: prepareScore, initialize, virtual: input.virtual, refresh: display, dispose() { unsubscribe(); input.dispose(); } };
 }

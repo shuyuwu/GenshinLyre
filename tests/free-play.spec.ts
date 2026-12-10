@@ -40,7 +40,7 @@ test('physical code, repeats, modifiers, editing and blur preserve the input lif
   await page.evaluate(() => { const editor = document.createElement('textarea'); document.body.append(editor); editor.focus(); });
   await page.keyboard.type('a');
   await expect(a).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('textarea')).toHaveValue('a');
+  await expect(page.locator('textarea').last()).toHaveValue('a');
 });
 
 test('native decoded samples produce nonzero audio, overlap and ring after release', async ({ page }) => {

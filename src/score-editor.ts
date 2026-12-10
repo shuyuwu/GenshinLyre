@@ -1,0 +1,52 @@
+import type { PreparedScore, ScoreErrorCode } from './score';
+import type { ScoreInput } from './score';
+
+type Language = 'zh' | 'en';
+const copy = {
+  en: { heading: 'Paste a score', intro: 'One beat per /…/. Parentheses play a chord; spaces separate up to two groups.', title: 'Song title', bpm: 'Original BPM', text: 'Score text', preview: 'Preview score', normalized: 'Normalized score', valid: 'Valid score', beats: 'beats', events: 'events', example: 'Try',
+    errors: { title: 'Enter a song title.', bpm: 'Original BPM must be an integer from 20 to 300.', empty: 'Add at least one playable event.', character: 'Unsupported character.', unpaired: 'Unpaired parentheses.', nested: 'Nested parentheses are not allowed.', chordWhitespace: 'Remove whitespace inside the chord.', emptyChord: 'A chord cannot be empty.', duplicate: 'Duplicate key in a chord.', groups: 'A beat can contain at most two groups.', overflow: 'Legato reaches the end of its time segment. Split the group across beats or lower the original BPM.' } },
+  zh: { heading: '粘贴曲谱', intro: '/…/ 表示一拍，括号表示和弦，空白分隔组，每拍最多两组。', title: '歌名', bpm: '原速 BPM', text: '谱文', preview: '预览曲谱', normalized: '整理后的曲谱', valid: '曲谱有效', beats: '拍', events: '个事件', example: '修正示例',
+    errors: { title: '请输入去除首尾空白后非空的歌名。', bpm: '原速 BPM 必须为 20–300 的整数。', empty: '请至少添加一个可演奏事件。', character: '存在不支持的字符。', unpaired: '括号不配对。', nested: '不允许嵌套括号。', chordWhitespace: '请移除和弦括号内的空白。', emptyChord: '和弦不能为空。', duplicate: '和弦中存在重复音符键。', groups: '每拍最多包含两组，请拆分到多拍。', overflow: '连奏到达或超过所属时间段末尾，请拆分到多拍或降低原速 BPM。' } },
+} satisfies Record<Language, { heading: string; intro: string; title: string; bpm: string; text: string; preview: string; normalized: string; valid: string; beats: string; events: string; example: string; errors: Record<ScoreErrorCode, string> }>;
+
+export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput) => PreparedScore, initialLanguage: Language) {
+  host.innerHTML = `<h2 id="editor-heading"></h2><p id="editor-intro"></p><form novalidate><div class="score-fields"><label><span id="title-label"></span><input id="score-title" type="text" required></label><label><span id="bpm-label"></span><input id="score-bpm" type="number" min="20" max="300" step="1" value="60" required></label></div><label><span id="text-label"></span><textarea id="score-text" rows="6" spellcheck="false" placeholder="/S D/&#10;/(SQ)D/"></textarea></label><button id="preview-score" type="submit"></button></form><div id="score-preview" aria-live="polite"></div>`;
+  const form = host.querySelector<HTMLFormElement>('form')!;
+  const title = host.querySelector<HTMLInputElement>('#score-title')!;
+  const bpm = host.querySelector<HTMLInputElement>('#score-bpm')!;
+  const text = host.querySelector<HTMLTextAreaElement>('#score-text')!;
+  const output = host.querySelector<HTMLDivElement>('#score-preview')!;
+  let language = initialLanguage;
+  let result: PreparedScore | undefined;
+  const render = () => {
+    const t = copy[language];
+    for (const [id, value] of [['editor-heading', t.heading], ['editor-intro', t.intro], ['title-label', t.title], ['bpm-label', t.bpm], ['text-label', t.text], ['preview-score', t.preview]]) host.querySelector(`#${id}`)!.textContent = value;
+    output.replaceChildren();
+    if (!result) return;
+    if (result.ok) {
+      const summary = document.createElement('p');
+      summary.textContent = `${t.valid} · ${result.score.title} · ${result.score.originalBpm} BPM · ${result.score.beats.length} ${t.beats} · ${result.score.events.length} ${t.events}`;
+      output.append(summary);
+    } else {
+      const list = document.createElement('ul'); list.id = 'score-errors';
+      for (const error of result.errors) {
+        const item = document.createElement('li');
+        const location = language === 'zh' ? `第 ${error.line} 行 · 第 ${error.beat} 拍 · 第 ${error.column} 列` : `Line ${error.line} · Beat ${error.beat} · Column ${error.column}`;
+        item.textContent = `${location} — ${t.errors[error.code]} ${t.example}: ${error.params.example}`;
+        list.append(item);
+      }
+      output.append(list);
+    }
+    const label = document.createElement('h3'); label.textContent = t.normalized;
+    const normalized = document.createElement('pre'); normalized.id = 'normalized-score'; normalized.textContent = result.normalizedText;
+    output.append(label, normalized);
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    result = preview({ title: title.value, originalBpm: bpm.valueAsNumber, rawText: text.value });
+    render();
+  };
+  form.oninput = () => { result = undefined; render(); };
+  render();
+  return { setLanguage(value: Language) { language = value; render(); } };
+}

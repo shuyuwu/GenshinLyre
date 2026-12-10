@@ -1,3 +1,4 @@
+import { mountScoreEditor } from './score-editor';
 import './style.css';
 import { rows } from './contracts';
 import { createApplication, type AudioState } from './application';
@@ -9,7 +10,7 @@ const copy = {
 };
 let language: 'zh' | 'en' = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 const root = document.querySelector<HTMLDivElement>('#app')!;
-root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></header><main><div class="eyebrow">WINDSONG · 21 NOTES</div><h1></h1><p class="subtitle"></p><section><div class="section-heading"><div><h2></h2><p id="intro"></p></div><span class="badge">♪</span></div><div class="audio"><p role="status" aria-live="polite"></p><button id="enable"></button></div><div class="keyboard"></div><p class="tip"></p></section><footer></footer></main>`;
+root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></header><main><div class="eyebrow">WINDSONG · 21 NOTES</div><h1></h1><p class="subtitle"></p><section><div class="section-heading"><div><h2></h2><p id="intro"></p></div><span class="badge">♪</span></div><div class="audio"><p role="status" aria-live="polite"></p><button id="enable"></button></div><div class="keyboard"></div><p class="tip"></p></section><section id="score-editor"></section><footer></footer></main>`;
 const keyboard = root.querySelector('.keyboard')!;
 rows.forEach((row, index) => {
   const group = document.createElement('div'); group.className = 'row';
@@ -47,7 +48,8 @@ function render(state: AudioState, held: ReadonlySet<string>) {
 const input = createBrowserInput();
 const app = createApplication(input, createBrowserSound(), render);
 enable.onclick = () => { void app.initialize(); };
-select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; app.refresh(); };
+const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, app.previewScore, language);
+select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; app.refresh(); editor.setLanguage(language); };
 keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
   button.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;

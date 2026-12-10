@@ -1,5 +1,6 @@
 import { rows, type Input, type PerformanceInput } from './contracts';
 export function createBrowserInput(): Input {
+  const pauseListeners = new Set<() => void>();
   const held = new Map<string, string>();
   const listeners = new Set<(event: PerformanceInput) => void>();
   const emit = (note: string, source: string, down: boolean) => {
@@ -27,18 +28,20 @@ export function createBrowserInput(): Input {
     const note = noteAt(event);
     if (note) emit(note, 'keyboard', false);
   };
-  const visibility = () => { if (document.hidden) clear(); };
+  const pause = () => { clear(); pauseListeners.forEach(listener => listener()); };
+  const visibility = () => { if (document.hidden) pause(); };
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', keyup);
-  window.addEventListener('blur', clear);
+  window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', visibility);
   return {
+    onPause(listener) { pauseListeners.add(listener); return () => { pauseListeners.delete(listener); }; },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     virtual: emit, clear,
     dispose() {
-      clear(); listeners.clear();
+      clear(); listeners.clear(); pauseListeners.clear();
       window.removeEventListener('keydown', keydown); window.removeEventListener('keyup', keyup);
-      window.removeEventListener('blur', clear); document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility);
     },
   };
 }

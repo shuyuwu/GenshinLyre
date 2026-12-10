@@ -10,10 +10,10 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
   const control = (action: PlaybackAction) => {
     if (action.type !== 'tick') generation++;
     if (!player || !selected) return;
-    const transition = player.dispatch(action);
+    let transition = player.dispatch(action);
     if (transition.cancel) sound.cancel(transition.cancel);
     try { transition.outputs.forEach(output => sound.play(output)); }
-    catch { state = 'error'; player.dispatch({ type: 'pause', now: action.now }); sound.cancel(transition.snapshot.runId); display(); }
+    catch { state = 'error'; transition = player.dispatch({ type: 'pause', now: action.now }); sound.cancel(transition.snapshot.runId); display(); }
     playbackListener(transition.snapshot, selected);
   };
   let state: AudioState = 'locked';
@@ -31,12 +31,13 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
   const unsubscribe = input.subscribe(event => {
     const id = `${event.source}:${event.note}`;
     if (event.down) held.set(id, event.note); else held.delete(id);
-    if (event.down && state === 'ready' && !player) {
+    if (event.down && state === 'ready') {
       try { sound.play({ note: event.note, runId: 'free-play', at: performance.now() }); }
       catch { state = 'error'; }
     }
     display();
   });
+  const unsubscribePause = input.onPause(() => control({ type: 'pause', now: performance.now() }));
   const timer = setInterval(() => control({ type: 'tick', now: performance.now() }), 30);
   display();
   return {
@@ -49,5 +50,5 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
       if (request !== generation || state !== 'ready') return;
       selected = score; player = createPlayback(score);
       control({ type: 'start', now: performance.now() });
-    }, previewScore: prepareScore, initialize, virtual: input.virtual, refresh: display, dispose() { generation++; control({ type: 'pause', now: performance.now() }); clearInterval(timer); unsubscribe(); input.dispose(); } };
+    }, previewScore: prepareScore, initialize, virtual: input.virtual, refresh: display, dispose() { generation++; control({ type: 'pause', now: performance.now() }); clearInterval(timer); unsubscribePause(); unsubscribe(); input.dispose(); } };
 }

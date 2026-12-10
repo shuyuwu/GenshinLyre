@@ -28,7 +28,7 @@ export function createPlayback(score: ValidScore) {
         cancel = runId || undefined;
         // Events at the pause instant have already triggered; never replay them.
         remaining = timeline.events.filter(event => event.at > position);
-        if (phase !== 'idle') phase = 'paused';
+        if (phase === 'running') phase = 'paused';
       }
       if (action.type === 'rate') {
         position = position * rate / action.rate;

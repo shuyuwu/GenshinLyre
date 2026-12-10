@@ -14,6 +14,8 @@ test('delayed callbacks preserve target times and end at score duration', () => 
   expect(player.dispatch({ type: 'tick', now: 690 }).snapshot.position).toBe(590);
   expect(player.dispatch({ type: 'tick', now: 3099 }).snapshot.phase).toBe('running');
   expect(player.dispatch({ type: 'tick', now: 3100 }).snapshot.phase).toBe('ended');
+  expect(player.dispatch({ type: 'pause', now: 3200 }).snapshot.phase).toBe('ended');
+  expect(player.dispatch({ type: 'resume', now: 3300 }).outputs).toEqual([]);
 });
 test('pause freezes time; resume, speed and restart invalidate old runs', () => {
   const player = session();
@@ -66,16 +68,23 @@ test('browser audio cancels future notes while a triggered sample rings naturall
     const original = AudioBufferSourceNode.prototype.start;
     const stop = AudioBufferSourceNode.prototype.stop;
     const starts: number[] = []; const stops: number[] = [];
-    AudioBufferSourceNode.prototype.start = function(at = 0) { starts.push(at); original.call(this, at); };
+    let ended = false;
+    let finish: () => void = () => {};
+    const naturalEnd = new Promise<void>(resolve => { finish = resolve; });
+    AudioBufferSourceNode.prototype.start = function(at = 0) { if (!starts.length) this.addEventListener('ended', () => { ended = true; finish(); }); starts.push(at); original.call(this, at); };
     AudioBufferSourceNode.prototype.stop = function(at = 0) { stops.push(at); stop.call(this, at); };
     sound.play({ note: 'S', runId: 'old', at: performance.now() });
     sound.play({ note: 'D', runId: 'old', at: performance.now() + 1000 });
     sound.cancel('old');
     await new Promise(resolve => setTimeout(resolve, 50));
+    const ringingAfterCancel = !ended;
+    await naturalEnd;
     AudioBufferSourceNode.prototype.start = original; AudioBufferSourceNode.prototype.stop = stop;
-    return { starts, stops };
+    return { starts, stops, ringingAfterCancel, ended };
   });
   expect(evidence.starts).toHaveLength(2);
   expect(evidence.starts[1] - evidence.starts[0]).toBeGreaterThan(0.9);
   expect(evidence.stops).toHaveLength(1);
+  expect(evidence.ringingAfterCancel).toBe(true);
+  expect(evidence.ended).toBe(true);
 });

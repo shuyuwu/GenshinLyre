@@ -67,7 +67,7 @@ keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
   });
 });
 window.addEventListener('pagehide', event => {
-  if (event.persisted) input.clear(); else app.dispose();
+  if (event.persisted) { input.clear(); app.control({ type: 'pause', now: performance.now() }); } else app.dispose();
 });
 
 const playbackHost = document.createElement('section');
@@ -105,6 +105,4 @@ function renderPlayback() {
 app.onPlayback((snapshot, score) => { playbackView = { snapshot, score }; renderPlayback(); });
 for (const type of ['pause', 'resume', 'restart'] as const) playbackHost.querySelector<HTMLButtonElement>(`#${type}-playback`)!.onclick = () => app.control({ type, now: performance.now() });
 playbackHost.querySelector<HTMLInputElement>('#playback-rate')!.oninput = event => app.control({ type: 'rate', rate: Number((event.target as HTMLInputElement).value) / 100, now: performance.now() });
-window.addEventListener('blur', () => app.control({ type: 'pause', now: performance.now() }));
-document.addEventListener('visibilitychange', () => { if (document.hidden) app.control({ type: 'pause', now: performance.now() }); });
 select.addEventListener('change', renderPlayback);

@@ -2,7 +2,7 @@
 
 桌面浏览器风物之诗琴：21 个原声音色、实体 QWERTY 位置和鼠标琴键、曲谱校验预览，中英文界面。
 
-在线使用：[风物之诗琴](https://shuyuwu.github.io/GenshinLyre/)。推送到 `main` 后，GitHub Actions 自动构建并发布到 GitHub Pages。
+在线使用：[风物之诗琴](https://shuyuwu.github.io/GenshinLyre/)。GitHub Pages 仅发布 `release` 分支：推送到该分支后，GitHub Actions 自动构建并更新网站。`main` 用于开发；发布时将确认好的版本合并到 `release` 并推送。手动部署也仅允许从 `release` 运行。
 
 ```sh
 npm ci

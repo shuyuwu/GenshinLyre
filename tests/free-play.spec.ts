@@ -46,7 +46,7 @@ test('physical code, repeats, modifiers, editing and blur preserve the input lif
 test('native decoded samples produce nonzero audio, overlap and ring after release', async ({ page }) => {
   await page.addInitScript(() => {
     const Original = window.AudioContext;
-    (window as any).audioEvidence = { notes: [], energy: 0 };
+    (window as any).audioEvidence = { notes: [], energy: 0, active: 0, peakActive: 0 };
     window.AudioContext = class extends Original {
       constructor() {
         super();
@@ -58,6 +58,9 @@ test('native decoded samples produce nonzero audio, overlap and ring after relea
           const start = source.start.bind(source);
           source.start = (...args: Parameters<AudioBufferSourceNode['start']>) => {
             (window as any).audioEvidence.notes.push(source.buffer?.duration);
+            const evidence = (window as any).audioEvidence;
+            evidence.active++; evidence.peakActive = Math.max(evidence.peakActive, evidence.active);
+            source.addEventListener('ended', () => evidence.active--);
             start(...args);
           };
           return source;
@@ -74,7 +77,22 @@ test('native decoded samples produce nonzero audio, overlap and ring after relea
   await expect(page.getByRole('status')).toContainText(/就绪|Ready/);
   await page.keyboard.down('a'); await page.keyboard.down('a'); await page.keyboard.down('s');
   await page.keyboard.up('a'); await page.keyboard.up('s');
+  // A sustained sample after both releases proves release does not cut the audio.
+  await page.waitForTimeout(120);
   await expect.poll(() => page.evaluate(() => (window as any).audioEvidence.energy)).toBeGreaterThan(0.0001);
+  expect(await page.evaluate(() => (window as any).audioEvidence.peakActive)).toBe(2);
   const notes = await page.evaluate(() => (window as any).audioEvidence.notes);
   expect(notes).toHaveLength(2); expect(notes[0]).toBeGreaterThan(0.2);
+});
+
+
+test('cached page restoration keeps physical input available', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.down('a');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await expect(page.locator('[data-note="A"]')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.up('a');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.keyboard.down('a');
+  await expect(page.locator('[data-note="A"]')).toHaveAttribute('aria-pressed', 'true');
 });

@@ -92,9 +92,23 @@ function renderPlayback() {
   playbackHost.querySelector('#event-hints')!.textContent = `${zh ? '当前' : 'Current'}: ${s.current.join('') || '—'} · ${zh ? '下一事件' : 'Next'}: ${s.next.join('') || '—'} · ${zh ? '拍' : 'Beat'} ${s.beat}`;
   playbackHost.querySelector<HTMLProgressElement>('#playback-progress')!.value = s.progress;
   const nearby = playbackHost.querySelector('#nearby-score')!; nearby.replaceChildren();
-  score.normalizedText.split('\n').forEach((line, i) => {
-    if (s.phase === 'running' && Math.abs(i + 1 - s.line) > 2) return;
-    const pre = document.createElement('pre'); pre.textContent = line;
+  const originalPosition = s.position * s.rate;
+  const activeEvent = s.phase === 'running' ? [...score.events].reverse().find(event =>
+    event.at <= originalPosition && event.beat === s.beat) : undefined;
+  const lines = score.normalizedText.split('\n');
+  const firstLine = Math.max(0, Math.min(s.line - 2, lines.length - 3));
+  lines.forEach((line, i) => {
+    if (i < firstLine || i >= firstLine + 3) return;
+    const pre = document.createElement('pre');
+    const events = score.events.filter(event => score.beats[event.beat - 1].line === i + 1);
+    let offset = 0; let eventIndex = 0;
+    for (const match of line.matchAll(/\([A-Z]+\)|[A-Z]/g)) {
+      pre.append(line.slice(offset, match.index));
+      const token = document.createElement('span'); token.textContent = match[0];
+      token.classList.toggle('playing-event', events[eventIndex++]?.id === activeEvent?.id);
+      pre.append(token); offset = match.index! + match[0].length;
+    }
+    pre.append(line.slice(offset));
     pre.classList.toggle('current-line', i + 1 === s.line); nearby.append(pre);
   });
   root.querySelectorAll<HTMLElement>('[data-note]').forEach(key => {

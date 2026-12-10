@@ -4,5 +4,7 @@
 .playback-controls label { display: flex; gap: .6rem; align-items: center; }
 .target-note { outline: 3px solid #386c56; }
 .next-note { border-bottom: 4px solid #b59149; }
-.current-line { background: #e4eddf; border-left: 3px solid #386c56; padding-left: .8rem; }
+.current-line { position: relative; background: #e4eddf; }
+.current-line::before { content: ''; position: absolute; left: -.8rem; top: 0; bottom: 0; width: 3px; background: #386c56; }
+.playing-event { color: #963e20; background: #ffe2ad; border-radius: 3px; }
 #playback-progress { width: 100%; accent-color: #386c56; }

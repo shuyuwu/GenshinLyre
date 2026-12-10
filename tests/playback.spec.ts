@@ -159,3 +159,62 @@ test('playing score displays normalized lines and highlights the next normalized
   await expect(page.locator('#nearby-score .current-line')).toHaveText('/D/');
   await expect(page.getByLabel('Score text', { exact: true })).toHaveValue(rawText);
 });
+
+
+test('playing event colors its occurrence while the line stays aligned with a separate bar', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#language').selectOption('en');
+  await page.getByLabel('Song title', { exact: true }).fill('Event colors');
+  await page.getByLabel('Original BPM', { exact: true }).fill('20');
+  await page.getByLabel('Score text', { exact: true }).fill('/(SQ) SQ//\n/S/');
+  await page.getByRole('button', { name: 'Preview score' }).click();
+  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  const active = page.locator('#nearby-score .playing-event');
+  await expect(active).toHaveText('(SQ)');
+  const layout = await page.locator('#nearby-score').evaluate(host => {
+    const current = host.querySelector('.current-line')!;
+    const other = host.querySelector('pre:not(.current-line)')!;
+    const start = (el: Element) => {
+      const range = document.createRange(); range.selectNodeContents(el);
+      return range.getClientRects()[0].left;
+    };
+    const bar = getComputedStyle(current, '::before');
+    return { current: start(current), other: start(other), gap: -parseFloat(bar.left) - parseFloat(bar.width),
+      normalColor: getComputedStyle(current).color,
+      activeColor: getComputedStyle(current.querySelector('.playing-event')!).color };
+  });
+  expect(layout.current).toBe(layout.other);
+  expect(layout.gap).toBeGreaterThanOrEqual(8);
+  expect(layout.activeColor).not.toBe(layout.normalColor);
+  await expect(active).toHaveText('S');
+  await expect(active).toHaveText('Q');
+  await expect(active).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(active).toHaveCount(0);
+});
+
+
+test('score window shows at most three lines when playing, paused, ended and restarted', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#language').selectOption('en');
+  await page.getByLabel('Song title', { exact: true }).fill('Three-line window');
+  await page.getByLabel('Original BPM', { exact: true }).fill('60');
+  await page.getByLabel('Score text', { exact: true }).fill('/S/\n/D/\n/F/\n/G/\n/H/');
+  await page.getByRole('button', { name: 'Preview score' }).click();
+  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  const lines = page.locator('#nearby-score pre');
+  const current = page.locator('#nearby-score .current-line');
+  await expect(lines).toHaveText(['/S/', '/D/', '/F/']);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(lines).toHaveText(['/S/', '/D/', '/F/']);
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await expect(current).toHaveText('/F/');
+  await expect(lines).toHaveText(['/D/', '/F/', '/G/']);
+  await expect(current).toHaveText('/H/');
+  await expect(lines).toHaveText(['/F/', '/G/', '/H/']);
+  await expect(page.locator('#playback-phase')).toHaveText('Finished');
+  await expect(lines).toHaveText(['/F/', '/G/', '/H/']);
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect(lines).toHaveText(['/S/', '/D/', '/F/']);
+  await expect(current).toHaveText('/S/');
+});

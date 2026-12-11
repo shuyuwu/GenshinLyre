@@ -41,7 +41,7 @@ test('confirm score, pause on blur, change speed and explicitly resume to finish
   await page.getByLabel('Song title', { exact: true }).fill('Audition');
   await page.getByLabel('Score text', { exact: true }).fill('/SD//(SQ)/');
   await page.getByRole('button', { name: 'Preview score' }).click();
-  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await page.getByRole('button', { name: 'Auto play' }).click();
   await expect(page.locator('#playback-phase')).toHaveText('Playing');
   await expect(page.locator('#event-hints')).toContainText('Current: D');
   await expect(page.locator('[data-note="D"]')).toHaveClass(/target-note/);
@@ -127,7 +127,7 @@ test('three groups preview and schedule real audio from the beat start', async (
       original.call(this, at);
     };
   });
-  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await page.getByRole('button', { name: 'Auto play' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-audio-starts', /\[.+,.+,.+\]/);
   const starts = JSON.parse(await page.locator('html').getAttribute('data-audio-starts') ?? '[]') as number[];
   expect(starts).toHaveLength(3);
@@ -157,7 +157,7 @@ test('playing score displays normalized lines and highlights the next normalized
   const rawText = '\n s \n\n/\n d\n';
   await page.getByLabel('Score text', { exact: true }).fill(rawText);
   await page.getByRole('button', { name: 'Preview score' }).click();
-  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await page.getByRole('button', { name: 'Auto play' }).click();
   await expect(page.locator('#nearby-score pre')).toHaveText(['/S/', '/', '/D/']);
   await expect(page.locator('#nearby-score .current-line')).toHaveText('/S/');
   await expect(page.locator('#nearby-score .current-line')).toHaveText('/D/');
@@ -173,7 +173,7 @@ test('playing event colors its occurrence while the line stays aligned with a se
   await page.getByLabel('Original BPM', { exact: true }).fill('20');
   await page.getByLabel('Score text', { exact: true }).fill('/(SQ) SQ//\n/S/');
   await page.getByRole('button', { name: 'Preview score' }).click();
-  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await page.getByRole('button', { name: 'Auto play' }).click();
   const active = page.locator('#nearby-score .playing-event');
   await expect(active).toHaveText('(SQ)');
   const layout = await page.locator('#nearby-score').evaluate(host => {
@@ -207,7 +207,7 @@ test('score window shows at most three lines when playing, paused, ended and res
   await page.getByLabel('Original BPM', { exact: true }).fill('60');
   await page.getByLabel('Score text', { exact: true }).fill('/S/\n/D/\n/F/\n/G/\n/H/');
   await page.getByRole('button', { name: 'Preview score' }).click();
-  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await page.getByRole('button', { name: 'Auto play' }).click();
   const lines = page.locator('#nearby-score pre');
   const current = page.locator('#nearby-score .current-line');
   await expect(lines).toHaveText(['/S/', '/D/', '/F/']);

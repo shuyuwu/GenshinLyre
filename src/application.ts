@@ -1,14 +1,21 @@
+import { createPractice, type PracticeSnapshot } from './practice';
 import { prepareScore, type ValidScore } from './score';
 import { createPlayback, type PlaybackAction, type PlaybackSnapshot } from './playback';
 import type { Input, Sound } from './contracts';
 export type AudioState = 'locked' | 'loading' | 'ready' | 'error';
 export function createApplication(input: Input, sound: Sound, render: (state: AudioState, held: ReadonlySet<string>) => void) {
   let player: ReturnType<typeof createPlayback> | undefined;
+  let practice: ReturnType<typeof createPractice> | undefined;
+  let practiceListener: (snapshot: PracticeSnapshot, score: ValidScore) => void = () => {};
   let generation = 0;
   let playbackListener: (snapshot: PlaybackSnapshot, score: ValidScore) => void = () => {};
   let selected: ValidScore | undefined;
   const control = (action: PlaybackAction) => {
     if (action.type !== 'tick') generation++;
+    if (practice && selected) {
+      if (action.type === 'rate') { practiceListener(practice.dispatch({ type: 'pause', now: action.now }).snapshot, selected); return; }
+      practiceListener(practice.dispatch(action).snapshot, selected); return;
+    }
     if (!player || !selected) return;
     let transition = player.dispatch(action);
     if (transition.cancel) sound.cancel(transition.cancel);
@@ -30,8 +37,15 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
   };
   const unsubscribe = input.subscribe(event => {
     const id = `${event.source}:${event.note}`;
+    const heldBeforeInput = held.has(id);
     if (event.down) held.set(id, event.note); else held.delete(id);
-    if (event.down && state === 'ready') {
+    if (practice && selected && state === 'ready') {
+      const now = performance.now();
+      if (event.down && !heldBeforeInput) practice.dispatch({ type: 'resume', now });
+      const transition = practice.dispatch({ type: 'input', now, input: event });
+      try { transition.outputs.forEach(output => sound.play(output)); } catch { state = 'error'; control({ type: 'pause', now: performance.now() }); }
+      practiceListener(transition.snapshot, selected);
+    } else if (event.down && state === 'ready') {
       try { sound.play({ note: event.note, runId: 'free-play', at: performance.now() }); }
       catch { state = 'error'; }
     }
@@ -42,14 +56,19 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
   display();
   return {
     control,
+    onPractice(listener: typeof practiceListener) { practiceListener = listener; },
     onPlayback(listener: typeof playbackListener) { playbackListener = listener; },
-    async selectScore(score: ValidScore, rate = 1) {
+    async selectScore(score: ValidScore, rate = 1, mode: 'playback' | 'waiting' = 'playback') {
       control({ type: 'pause', now: performance.now() });
       const request = ++generation;
       await initialize();
       if (request !== generation || state !== 'ready') return;
-      selected = score; player = createPlayback(score);
+      practice = undefined; selected = score; player = createPlayback(score);
       control({ type: 'rate', rate, now: performance.now() });
+      if (mode === 'waiting') {
+        practice = createPractice({ score, mode: 'waiting' });
+        for (const [id, note] of held) practice.dispatch({ type: 'input', now: performance.now(), input: { note, source: id.slice(0, id.lastIndexOf(':')), down: true } });
+      }
       control({ type: 'start', now: performance.now() });
     }, previewScore: prepareScore, initialize, virtual: input.virtual, refresh: display, dispose() { generation++; control({ type: 'pause', now: performance.now() }); clearInterval(timer); unsubscribePause(); unsubscribe(); input.dispose(); } };
 }

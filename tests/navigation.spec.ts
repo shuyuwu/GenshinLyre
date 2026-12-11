@@ -27,7 +27,7 @@ test('three entries keep performance focused and preserve the score draft across
   await page.keyboard.press('a');
   await expect(page.locator('[data-note="A"]')).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Preview score', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirm and listen' }).click();
+  await page.getByRole('button', { name: 'Auto play' }).click();
   await expect(page.locator('#tab-perform')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#playback')).toBeVisible();
   await page.locator('#tab-library').click();

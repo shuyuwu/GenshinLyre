@@ -87,7 +87,7 @@ const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')
       ? `曲库中已有名为「${score.title}」的曲谱。是否另存副本？原有曲谱不会被覆盖。`
       : `A score named “${score.title}” already exists. Save a separate copy? The existing score will be kept.`)) return;
     data.applySave(preview, preview.duplicateTitle); renderLibrary();
-  });
+  }, score => { showView('perform'); void app.selectScore(score, data.snapshot().preferences.rate, 'waiting'); });
 const libraryHost = root.querySelector<HTMLElement>('#library')!;
 const settingsHost = root.querySelector<HTMLElement>('#settings')!;
 function renderLibrary() {
@@ -156,6 +156,7 @@ playbackHost.innerHTML = `<h2 id="playback-title"></h2><p id="playback-phase"></
 let playbackView: { snapshot: import('./playback').PlaybackSnapshot; score: import('./score').ValidScore } | undefined;
 function renderPlayback() {
   if (!playbackView) return;
+  playbackHost.querySelector<HTMLElement>('.playback-controls')!.hidden = false;
   const { snapshot: s, score } = playbackView;
   playbackHost.hidden = false;
   const zh = language === 'zh';
@@ -196,7 +197,55 @@ function renderPlayback() {
     key.classList.toggle('next-note', s.phase !== 'ended' && s.next.includes(key.dataset.note!));
   });
 }
-app.onPlayback((snapshot, score) => { playbackView = { snapshot, score }; renderPlayback(); });
+app.onPlayback((snapshot, score) => { practiceView = undefined; playbackView = { snapshot, score }; renderPlayback(); });
 for (const type of ['pause', 'resume', 'restart'] as const) playbackHost.querySelector<HTMLButtonElement>(`#${type}-playback`)!.onclick = () => app.control({ type, now: performance.now() });
 playbackHost.querySelector<HTMLInputElement>('#playback-rate')!.oninput = changeRate;
 select.addEventListener('change', renderPlayback);
+
+let practiceView: import('./practice').PracticeSnapshot | undefined;
+function renderPractice() {
+  if (!practiceView) return;
+  playbackHost.querySelector<HTMLElement>('.playback-controls')!.hidden = true;
+  const s = practiceView; const zh = language === 'zh';
+  playbackHost.querySelector('#playback-phase')!.textContent = ({ idle: zh ? '未开始' : 'Idle', running: zh ? '等待练习' : 'Waiting practice', paused: zh ? '已暂停 · 按琴键继续' : 'Paused · Play a key to continue', ended: zh ? '练习完成' : 'Practice complete' })[s.phase];
+  playbackHost.querySelector('#event-hints')!.textContent = `${zh ? '当前' : 'Current'}: ${s.current.join('') || '—'} · ${zh ? '下一事件' : 'Next'}: ${s.next.join('') || '—'} · ${s.completed}/${s.total} · ${{ ready: zh ? '按当前琴键开始' : 'Play the current keys', correct: zh ? '正确' : 'Correct', wrong: zh ? '错按，请重试' : 'Incorrect, try again', release: zh ? '请松开本次全部琴键后重试' : 'Release all attempted keys to retry' }[s.feedback]}`;
+  playbackHost.querySelector<HTMLButtonElement>('#pause-playback')!.disabled = s.phase !== 'running';
+  playbackHost.querySelector<HTMLButtonElement>('#resume-playback')!.disabled = s.phase !== 'paused';
+  playbackHost.querySelector<HTMLProgressElement>('#playback-progress')!.value = s.completed / s.total;
+  root.querySelectorAll<HTMLElement>('[data-note]').forEach(key => {
+    key.classList.toggle('target-note', s.current.includes(key.dataset.note!));
+    key.classList.toggle('next-note', s.next.includes(key.dataset.note!));
+  });
+  if (playbackView) {
+    const lines = playbackView.score.normalizedText.split('\n');
+    const host = playbackHost.querySelector('#nearby-score')!; host.replaceChildren();
+    const start = Math.max(0, Math.min(s.line - 2, lines.length - 3));
+    const score = playbackView.score;
+    const target = score.events[s.completed];
+    lines.slice(start, start + 3).forEach((line, i) => {
+      const lineNumber = start + i + 1;
+      const events = score.events.filter(event => score.beats[event.beat - 1].line === lineNumber);
+      const pre = document.createElement('pre');
+      let offset = 0; let eventIndex = 0;
+      for (const match of line.matchAll(/[^/\s]+/g)) {
+        pre.append(line.slice(offset, match.index));
+        const group = document.createElement('span');
+        for (const eventMatch of match[0].matchAll(/\([A-Z]+\)|[A-Z]/g)) {
+          const event = events[eventIndex++];
+          const token = document.createElement('span'); token.textContent = eventMatch[0];
+          if (target && event?.id === target.id) {
+            group.classList.add('waiting-group'); token.classList.add('playing-event');
+            token.setAttribute('aria-current', 'true');
+          }
+          group.append(token);
+        }
+        pre.append(group); offset = match.index! + match[0].length;
+      }
+      pre.append(line.slice(offset));
+      pre.classList.toggle('current-line', lineNumber === s.line); host.append(pre);
+    });
+  }
+}
+app.onPractice(snapshot => { practiceView = snapshot; renderPractice(); });
+select.addEventListener('change', () => { renderPractice(); });
+renderPractice();

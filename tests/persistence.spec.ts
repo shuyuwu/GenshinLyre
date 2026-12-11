@@ -67,7 +67,7 @@ test('save, reload and select same-name scores with restored preferences', async
   await expect(page.locator('#score-title')).toHaveValue('My song');
   await expect(page.locator('#score-bpm')).toHaveValue('120');
   await expect(page.locator('#score-text')).toHaveValue(' sd ');
-  await page.getByRole('button', { name: '确认并试听' }).click();
+  await page.getByRole('button', { name: '自动演奏' }).click();
   await expect(page.locator('#playback-phase')).toHaveText('正在试听');
   await expect(page.locator('#rate-value')).toHaveText('55%');
   await page.locator('#playback-rate').fill('75');

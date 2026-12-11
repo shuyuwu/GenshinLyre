@@ -12,6 +12,8 @@ type StoredSnapshot = { version: 1; scores: { id: string; title: string; origina
 export type SavePreview = ReturnType<typeof prepareScore> & { revision: number; duplicateTitle: boolean };
 export type EditPreview = SavePreview & { id: string };
 export type DeletePreview = Readonly<{ id: string; revision: number }>;
+export type ImportPreview = Readonly<{ raw: string; revision: number; error?: 'json' | 'version' | 'format'; entries: readonly { prepared: ReturnType<typeof prepareScore>; candidates: readonly string[] }[] }>;
+export type ImportChoice = Readonly<{ index: number; replaceId: string }>;
 export type DataSnapshot = Readonly<{ scores: readonly SavedScore[]; preferences: Preferences; status: 'idle' | 'saved' | 'unsaved' | 'load-error'; revision: number }>;
 
 export function createLocalData(storage: SnapshotStorage, browserLanguage: string) {
@@ -46,6 +48,30 @@ export function createLocalData(storage: SnapshotStorage, browserLanguage: strin
   } catch { status = 'load-error'; }
   return {
     snapshot,
+    exportScores(ids?: readonly string[]) {
+      return JSON.stringify({ version: 1, scores: scores.filter(entry => !ids || ids.includes(entry.id)).map(({ score }) => ({ title: score.title, originalBpm: score.originalBpm, rawText: score.rawText })) }, null, 2);
+    },
+    previewImport(raw: string): ImportPreview { return previewImport(raw, revision, scores); },
+    applyImport(preview: ImportPreview, choices: readonly ImportChoice[] = []) {
+      if (preview.revision !== revision) return false;
+      // Parse the original JSON again; neither validity flags nor preview entries are authoritative.
+      const checked = previewImport(preview.raw, revision, scores);
+      if (checked.error || !checked.entries.length || checked.entries.some(entry => !entry.prepared.ok)) return false;
+      const targets = new Map<number, string>();
+      for (const choice of choices) {
+        if (targets.has(choice.index) || [...targets.values()].includes(choice.replaceId) || !checked.entries[choice.index]?.candidates.includes(choice.replaceId)) return false;
+        targets.set(choice.index, choice.replaceId);
+      }
+      let next = [...scores];
+      for (const [index, entry] of checked.entries.entries()) {
+        if (!entry.prepared.ok) return false;
+        const id = targets.get(index);
+        const saved: SavedScore = Object.freeze({ id: id ?? crypto.randomUUID(), kind: 'custom', score: entry.prepared.score });
+        if (id) next = next.map(existing => existing.id === id ? saved : existing);
+        else next.push(saved);
+      }
+      scores = Object.freeze(next); revision++; save(); return true;
+    },
     previewSave(input: ScoreInput): SavePreview {
       const result = prepareScore(input);
       return { ...result, revision, duplicateTitle: result.ok && scores.some(entry => entry.score.title === result.score.title) };
@@ -81,6 +107,18 @@ export function createLocalData(storage: SnapshotStorage, browserLanguage: strin
       preferences = Object.freeze({ ...next }); revision++; save();
     },
   };
+}
+
+function previewImport(raw: string, revision: number, scores: readonly SavedScore[]): ImportPreview {
+  let value;
+  try { value = JSON.parse(raw); } catch { return { raw, revision, error: 'json', entries: [] }; }
+  if (!value || typeof value !== 'object') return { raw, revision, error: 'format', entries: [] };
+  if (value.version !== 1) return { raw, revision, error: 'version', entries: [] };
+  if (!Array.isArray(value.scores) || !value.scores.length || value.scores.some((entry: Record<string, unknown> | null) => !entry || typeof entry.title !== 'string' || typeof entry.originalBpm !== 'number' || typeof entry.rawText !== 'string')) return { raw, revision, error: 'format', entries: [] };
+  return { raw, revision, entries: value.scores.map((entry: ScoreInput) => {
+    const prepared = prepareScore({ title: entry.title, originalBpm: entry.originalBpm, rawText: entry.rawText });
+    return { prepared, candidates: scores.filter(existing => existing.score.title === entry.title.trim()).map(existing => existing.id) };
+  }) };
 }
 
 function validPreferences(value: unknown): value is Preferences {

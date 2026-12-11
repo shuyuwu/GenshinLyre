@@ -1,6 +1,7 @@
 import { createLocalData } from './local-data';
 import { createBrowserStorage } from './browser-storage';
 import { mountScoreEditor } from './score-editor';
+import { mountScoreBackup } from './score-backup';
 import './style.css';
 import { rows } from './contracts';
 import { createApplication, type AudioState } from './application';
@@ -13,7 +14,7 @@ const copy = {
 const data = createLocalData(createBrowserStorage(), navigator.languages?.[0] ?? navigator.language);
 let language: 'zh' | 'en' = 'en';
 const root = document.querySelector<HTMLDivElement>('#app')!;
-root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><nav aria-label="Navigation"><button id="tab-perform" data-view="perform" aria-current="page"></button><button id="tab-library" data-view="library"></button><button id="tab-settings" data-view="settings"></button></nav></header><main><div class="eyebrow"></div><h1></h1><p class="subtitle"></p><div id="view-perform"><section id="instrument"><div class="section-heading"><h2 id="instrument-heading"></h2><button id="enable"></button></div><p id="intro"></p><div class="audio"><p role="status" aria-live="polite"></p></div><div class="keyboard"></div><p class="tip"></p></section></div><div id="view-library" hidden><section id="library"><div class="section-heading"><h2 id="library-heading"></h2><button id="add-score" class="primary" aria-expanded="false" aria-controls="score-editor"></button></div><p id="library-empty"></p><div id="saved-scores"></div></section><section id="score-editor" hidden></section></div><div id="view-settings" hidden><section id="settings"><h2 id="settings-heading"></h2><label class="setting-row"><span id="language-label"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label><label class="setting-row"><span id="preferred-rate-label"></span><span class="rate-setting"><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></span></label></section></div><p id="save-status" aria-live="polite"></p><footer></footer></main>`;
+root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><nav aria-label="Navigation"><button id="tab-perform" data-view="perform" aria-current="page"></button><button id="tab-library" data-view="library"></button><button id="tab-settings" data-view="settings"></button></nav></header><main><div class="eyebrow"></div><h1></h1><p class="subtitle"></p><div id="view-perform"><section id="instrument"><div class="section-heading"><h2 id="instrument-heading"></h2><button id="enable"></button></div><p id="intro"></p><div class="audio"><p role="status" aria-live="polite"></p></div><div class="keyboard"></div><p class="tip"></p></section></div><div id="view-library" hidden><section id="library"><div class="section-heading"><h2 id="library-heading"></h2><button id="add-score" class="primary" aria-expanded="false" aria-controls="score-editor"></button></div><p id="library-empty"></p><ul id="saved-scores"></ul></section><section id="score-editor" hidden></section></div><div id="view-settings" hidden><section id="settings"><h2 id="settings-heading"></h2><label class="setting-row"><span id="language-label"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label><label class="setting-row"><span id="preferred-rate-label"></span><span class="rate-setting"><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></span></label></section></div><p id="save-status" aria-live="polite"></p><footer></footer></main>`;
 type View = 'perform' | 'library' | 'settings';
 let activeView: View = 'perform';
 function showView(view: View) {
@@ -125,6 +126,7 @@ root.querySelector('#library')!.append(feedback);
 const libraryHost = root.querySelector<HTMLElement>('#library')!;
 const settingsHost = root.querySelector<HTMLElement>('#settings')!;
 function renderLibrary() {
+  backup?.refresh();
   const { scores, preferences, status } = app.dataSnapshot();
   const zh = language === 'zh';
   deleteButton.textContent = zh ? '删除曲谱' : 'Delete score';
@@ -135,7 +137,11 @@ function renderLibrary() {
   const list = libraryHost.querySelector('#saved-scores')!; list.replaceChildren();
   for (const entry of scores) {
     const button = document.createElement('button');
-    button.textContent = `${entry.score.title} · ${entry.score.originalBpm} BPM`;
+    const item = document.createElement('li');
+    const title = document.createElement('span'); title.className = 'saved-score-title'; title.textContent = entry.score.title;
+    const bpm = document.createElement('span'); bpm.className = 'saved-score-bpm'; bpm.textContent = `${entry.score.originalBpm} BPM`;
+    const separator = document.createElement('span'); separator.className = 'saved-score-separator'; separator.textContent = ' · ';
+    button.append(title, separator, bpm);
     button.onclick = () => {
       editorHost.hidden = false; addScore.setAttribute('aria-expanded', 'true');
       editingId = entry.id; editPreview = undefined;
@@ -143,7 +149,7 @@ function renderLibrary() {
       editor.showScore(entry.score);
       editorHost.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
-    list.append(button);
+    item.append(button); list.append(item);
   }
   settingsHost.querySelector('#preferred-rate-label')!.textContent = zh ? '默认速度倍率' : 'Default playback speed';
   settingsHost.querySelector<HTMLInputElement>('#preferred-rate')!.value = String(Math.round(preferences.rate * 100));
@@ -165,8 +171,12 @@ function changeRate(event: Event) {
 }
 settingsHost.querySelector<HTMLInputElement>('#preferred-rate')!.oninput = changeRate;
 
+const backupHost = document.createElement('div');
+root.querySelector('#view-library')!.append(backupHost);
+const backup = mountScoreBackup(backupHost, { snapshot: app.dataSnapshot, exportScores: app.exportScores, previewImport: app.previewImport, applyImport: app.applyImport }, language, renderLibrary);
 renderLibrary();
 select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; app.setPreferences({ language }); app.refresh(); editor.setLanguage(language); renderLibrary(); };
+select.addEventListener('change', () => backup.setLanguage(language));
 keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
   button.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;

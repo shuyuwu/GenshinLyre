@@ -3,7 +3,7 @@ import type { PreparedScore, ScoreErrorCode } from './score';
 import type { ScoreInput } from './score';
 
 type Language = 'zh' | 'en';
-const copy = {
+export const scoreEditorCopy = {
   en: { heading: 'Paste a score', intro: 'One beat per /…/. Parentheses play a chord; spaces separate groups. Groups share the beat equally; events share each group equally.', title: 'Song title', bpm: 'Original BPM', text: 'Score text', preview: 'Preview score', sample: 'Example score', normalized: 'Normalized score', valid: 'Valid score', beats: 'beats', events: 'events', example: 'Try',
     errors: { title: 'Enter a song title.', bpm: 'Original BPM must be an integer from 20 to 300.', empty: 'Add at least one playable event.', character: 'Unsupported character.', unpaired: 'Unpaired parentheses.', nested: 'Nested parentheses are not allowed.', chordWhitespace: 'Remove whitespace inside the chord.', emptyChord: 'A chord cannot be empty.', duplicate: 'Duplicate key in a chord.' } },
   zh: { heading: '粘贴曲谱', intro: '/…/ 表示一拍，括号表示和弦，空白分隔组；各组平分一拍，组内事件均分时间。', title: '歌名', bpm: '原速 BPM', text: '谱文', preview: '预览曲谱', sample: '示例曲谱', normalized: '整理后的曲谱', valid: '曲谱有效', beats: '拍', events: '个事件', example: '修正示例',
@@ -22,7 +22,7 @@ export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput)
   let editing = false;
   let result: PreparedScore | undefined;
   const render = () => {
-    const t = copy[language];
+    const t = scoreEditorCopy[language];
     for (const [id, value] of [['editor-heading', editing ? (language === 'zh' ? '编辑曲谱' : 'Edit score') : t.heading], ['editor-intro', t.intro], ['title-label', t.title], ['bpm-label', t.bpm], ['text-label', t.text], ['preview-score', t.preview], ['example-score', t.sample]]) host.querySelector(`#${id}`)!.textContent = value;
     if (deleteButton) host.querySelector('.score-actions')!.append(deleteButton);
     output.replaceChildren();

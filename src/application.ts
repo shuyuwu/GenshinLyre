@@ -5,6 +5,9 @@ import { createPlayback, type PlaybackAction, type PlaybackSnapshot } from './pl
 import type { Input, Sound } from './contracts';
 export type AudioState = 'locked' | 'loading' | 'ready' | 'error';
 export interface LocalData {
+  exportScores(ids?: readonly string[]): string;
+  previewImport(raw: string): import('./local-data').ImportPreview;
+  applyImport(preview: import('./local-data').ImportPreview, choices?: readonly import('./local-data').ImportChoice[]): boolean;
   snapshot(): DataSnapshot;
   previewEdit(id: string, input: ScoreInput): import('./local-data').EditPreview;
   applyEdit(preview: import('./local-data').EditPreview): boolean;
@@ -68,6 +71,9 @@ export function createApplication(input: Input, sound: Sound, data: LocalData, r
   return {
     control,
     dataSnapshot: () => data.snapshot(),
+    exportScores: (ids?: readonly string[]) => data.exportScores(ids),
+    previewImport: (raw: string) => data.previewImport(raw),
+    applyImport: (preview: import('./local-data').ImportPreview, choices?: readonly import('./local-data').ImportChoice[]) => data.applyImport(preview, choices),
     previewEdit: (id: string, score: ScoreInput) => data.previewEdit(id, score),
     applyEdit: (preview: import('./local-data').EditPreview) => data.applyEdit(preview),
     previewDelete: (id: string) => data.previewDelete(id),

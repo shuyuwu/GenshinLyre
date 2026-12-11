@@ -34,7 +34,12 @@ root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => {
 });
 const editorHost = root.querySelector<HTMLElement>('#score-editor')!;
 const addScore = root.querySelector<HTMLButtonElement>('#add-score')!;
+let editingId: string | undefined;
+let editPreview: import('./local-data').EditPreview | undefined;
+let libraryFeedback = '';
 addScore.onclick = () => {
+  if (editingId) { editingId = undefined; editPreview = undefined; editor.setEditing(false); editor.clear(); editorHost.hidden = true; }
+  deleteButton.hidden = true;
   editorHost.hidden = !editorHost.hidden;
   addScore.setAttribute('aria-expanded', String(!editorHost.hidden));
   if (!editorHost.hidden) editorHost.querySelector<HTMLInputElement>('#score-title')!.focus();
@@ -82,20 +87,48 @@ language = app.dataSnapshot().preferences.language;
 select.value = language;
 app.refresh();
 enable.onclick = () => { void app.initialize(); };
-const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, app.previewScore, language,
+const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, input => {
+  if (editingId) { editPreview = app.previewEdit(editingId, input); return editPreview; }
+  return app.previewScore(input);
+}, language,
   score => { showView('perform'); void app.selectScore(score); },
   score => {
+    if (editingId) {
+      const applied = editPreview && app.applyEdit(editPreview);
+      libraryFeedback = applied ? 'edited' : 'stale';
+      if (applied) editor.showScore(app.dataSnapshot().scores.find(entry => entry.id === editingId)!.score);
+      renderLibrary(); return;
+    }
     const preview = app.previewSave(score);
     if (preview.duplicateTitle && !window.confirm(language === 'zh'
       ? `曲库中已有名为「${score.title}」的曲谱。是否另存副本？原有曲谱不会被覆盖。`
       : `A score named “${score.title}” already exists. Save a separate copy? The existing score will be kept.`)) return;
     app.applySave(preview, preview.duplicateTitle); renderLibrary();
   }, score => { showView('perform'); void app.selectScore(score, 'waiting'); });
+const deleteButton = document.createElement('button');
+deleteButton.id = 'delete-score'; deleteButton.hidden = true;
+editor.setDeleteButton(deleteButton);
+deleteButton.onclick = () => {
+  if (!editingId) return;
+  const preview = app.previewDelete(editingId);
+  if (!window.confirm(language === 'zh' ? '确定删除这首自定义曲谱？' : 'Delete this custom score?')) return;
+  const applied = app.applyDelete(preview);
+  libraryFeedback = applied ? 'deleted' : 'stale';
+  if (applied) {
+    editingId = undefined; editPreview = undefined; editor.setEditing(false); editor.clear();
+    editorHost.hidden = true; deleteButton.hidden = true; addScore.setAttribute('aria-expanded', 'false');
+  }
+  renderLibrary();
+};
+const feedback = document.createElement('p'); feedback.id = 'library-feedback'; feedback.setAttribute('role', 'status');
+root.querySelector('#library')!.append(feedback);
 const libraryHost = root.querySelector<HTMLElement>('#library')!;
 const settingsHost = root.querySelector<HTMLElement>('#settings')!;
 function renderLibrary() {
   const { scores, preferences, status } = app.dataSnapshot();
   const zh = language === 'zh';
+  deleteButton.textContent = zh ? '删除曲谱' : 'Delete score';
+  feedback.textContent = ({ edited: zh ? '曲谱变更已应用。' : 'Score changes applied.', deleted: zh ? '曲谱已删除。' : 'Score deleted.', stale: zh ? '数据已变更，请重新预览后确认。' : 'Data changed. Preview again before confirming.' } as Record<string, string>)[libraryFeedback] ?? '';
   libraryHost.querySelector('#library-heading')!.textContent = zh ? '我的曲谱' : 'My scores';
   const empty = libraryHost.querySelector<HTMLElement>('#library-empty')!;
   empty.hidden = scores.length > 0; empty.textContent = zh ? '还没有保存的曲谱。添加一首，开始你的演奏。' : 'No saved scores yet. Add one to start playing.';
@@ -105,6 +138,8 @@ function renderLibrary() {
     button.textContent = `${entry.score.title} · ${entry.score.originalBpm} BPM`;
     button.onclick = () => {
       editorHost.hidden = false; addScore.setAttribute('aria-expanded', 'true');
+      editingId = entry.id; editPreview = undefined;
+      editor.setEditing(true); deleteButton.hidden = false;
       editor.showScore(entry.score);
       editorHost.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };

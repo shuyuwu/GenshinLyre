@@ -10,6 +10,8 @@ export interface SnapshotStorage {
 export type SavedScore = Readonly<{ id: string; kind: 'custom'; score: ValidScore }>;
 type StoredSnapshot = { version: 1; scores: { id: string; title: string; originalBpm: number; rawText: string }[]; preferences: Preferences };
 export type SavePreview = ReturnType<typeof prepareScore> & { revision: number; duplicateTitle: boolean };
+export type EditPreview = SavePreview & { id: string };
+export type DeletePreview = Readonly<{ id: string; revision: number }>;
 export type DataSnapshot = Readonly<{ scores: readonly SavedScore[]; preferences: Preferences; status: 'idle' | 'saved' | 'unsaved' | 'load-error'; revision: number }>;
 
 export function createLocalData(storage: SnapshotStorage, browserLanguage: string) {
@@ -55,6 +57,23 @@ export function createLocalData(storage: SnapshotStorage, browserLanguage: strin
       if (!result.ok) return false;
       if (!asCopy && scores.some(entry => entry.score.title === result.score.title)) return false;
       scores = Object.freeze([...scores, Object.freeze({ id: crypto.randomUUID(), kind: 'custom' as const, score: result.score })]);
+      revision++; save(); return true;
+    },
+    previewEdit(id: string, input: ScoreInput): EditPreview {
+      return { ...prepareScore(input), revision, duplicateTitle: false, id };
+    },
+    applyEdit(preview: EditPreview) {
+      if (!preview.ok || preview.revision !== revision || !scores.some(entry => entry.id === preview.id)) return false;
+      const result = prepareScore(preview.original);
+      if (!result.ok) return false;
+      scores = Object.freeze(scores.map(entry => entry.id === preview.id
+        ? Object.freeze({ ...entry, score: result.score }) : entry));
+      revision++; save(); return true;
+    },
+    previewDelete(id: string): DeletePreview { return Object.freeze({ id, revision }); },
+    applyDelete(preview: DeletePreview) {
+      if (preview.revision !== revision || !scores.some(entry => entry.id === preview.id)) return false;
+      scores = Object.freeze(scores.filter(entry => entry.id !== preview.id));
       revision++; save(); return true;
     },
     setPreferences(next: Preferences) {

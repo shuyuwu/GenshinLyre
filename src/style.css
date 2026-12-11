@@ -48,3 +48,9 @@ footer { margin-top: 20px; }
 
 .waiting-group { background: #ffe2ad; border-radius: 3px; box-shadow: 0 2px 0 #ad8132; }
 .waiting-group .playing-event { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+#delete-score { padding: 10px 16px; border: 1px solid #c77b76; border-radius: 7px; background: #fff1ef; color: #a52e29; }
+#delete-score:hover { background: #fbe1de; border-color: #a52e29; }
+
+.score-manage-actions, .score-perform-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.score-perform-actions { margin-left: auto; }

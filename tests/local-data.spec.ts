@@ -71,3 +71,44 @@ test('load regenerates timelines from source and never overwrites damaged or unk
     expect(storage.read()).toBe(raw);
   }
 });
+
+test('edit rebuilds source-derived groups and timing, preserves identity, rejects stale edits and deletes', () => {
+  const storage = memory();
+  const data = createLocalData(storage, 'en');
+  data.applySave(data.previewSave({ title: 'Original', originalBpm: 60, rawText: '/SD/' }));
+  const id = data.snapshot().scores[0].id;
+  expect(data.snapshot().scores[0].score.beats[0].groups).toHaveLength(1);
+  const staleEdit = data.previewEdit(id, { title: 'Stale', originalBpm: 60, rawText: '/Q/' });
+  const staleDelete = data.previewDelete(id);
+  const edit = data.previewEdit(id, { title: 'Renamed 歌', originalBpm: 120, rawText: ' S D ' });
+  expect(data.applyEdit(edit)).toBe(true);
+  expect(data.applyEdit(staleEdit)).toBe(false);
+  expect(data.applyDelete(staleDelete)).toBe(false);
+  const restored = createLocalData(storage, 'en');
+  const entry = restored.snapshot().scores[0];
+  expect(entry.id).toBe(id);
+  expect(entry.score).toMatchObject({ title: 'Renamed 歌', rawText: ' S D ', originalBpm: 120, duration: 500 });
+  expect(entry.score.beats[0].groups).toHaveLength(2);
+  expect(entry.score.events.map(event => event.at)).toEqual([0, 250]);
+  expect(data.applyEdit(data.previewEdit(id, { title: 'Bad', originalBpm: 60, rawText: '//' }))).toBe(false);
+  expect(data.applyEdit(data.previewEdit('builtin', { title: 'Bad', originalBpm: 60, rawText: '/S/' }))).toBe(false);
+  expect(data.applyDelete(data.previewDelete('builtin'))).toBe(false);
+  expect(data.applyDelete(data.previewDelete(id))).toBe(true);
+  expect(createLocalData(storage, 'en').snapshot().scores).toEqual([]);
+  expect(data.applyEdit(data.previewEdit(id, { title: 'Gone', originalBpm: 60, rawText: '/S/' }))).toBe(false);
+});
+
+test('failed edit and delete writes preserve complete previous storage and usable memory', () => {
+  const storage = memory();
+  const data = createLocalData(storage, 'en');
+  data.applySave(data.previewSave({ title: 'Original', originalBpm: 60, rawText: '/SD/' }));
+  const id = data.snapshot().scores[0].id;
+  const before = storage.read();
+  storage.replace = () => { throw new Error('Quota'); };
+  expect(data.applyEdit(data.previewEdit(id, { title: 'Edited', originalBpm: 120, rawText: '/S D/' }))).toBe(true);
+  expect(data.snapshot()).toMatchObject({ status: 'unsaved', scores: [{ score: { title: 'Edited', rawText: '/S D/', duration: 500 } }] });
+  expect(storage.read()).toBe(before);
+  expect(data.applyDelete(data.previewDelete(id))).toBe(true);
+  expect(data.snapshot()).toMatchObject({ status: 'unsaved', scores: [] });
+  expect(storage.read()).toBe(before);
+});

@@ -18,10 +18,13 @@ export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput)
   const text = host.querySelector<HTMLTextAreaElement>('#score-text')!;
   const output = host.querySelector<HTMLDivElement>('#score-preview')!;
   let language = initialLanguage;
+  let deleteButton: HTMLButtonElement | undefined;
+  let editing = false;
   let result: PreparedScore | undefined;
   const render = () => {
     const t = copy[language];
-    for (const [id, value] of [['editor-heading', t.heading], ['editor-intro', t.intro], ['title-label', t.title], ['bpm-label', t.bpm], ['text-label', t.text], ['preview-score', t.preview], ['example-score', t.sample]]) host.querySelector(`#${id}`)!.textContent = value;
+    for (const [id, value] of [['editor-heading', editing ? (language === 'zh' ? '编辑曲谱' : 'Edit score') : t.heading], ['editor-intro', t.intro], ['title-label', t.title], ['bpm-label', t.bpm], ['text-label', t.text], ['preview-score', t.preview], ['example-score', t.sample]]) host.querySelector(`#${id}`)!.textContent = value;
+    if (deleteButton) host.querySelector('.score-actions')!.append(deleteButton);
     output.replaceChildren();
     if (!result) return;
     if (result.ok) {
@@ -30,22 +33,26 @@ export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput)
       output.append(summary);
       const actions = document.createElement('div'); actions.className = 'score-preview-actions';
       output.append(actions);
+      const manage = document.createElement('div'); manage.className = 'score-manage-actions';
+      const perform = document.createElement('div'); perform.className = 'score-perform-actions';
+      actions.append(manage, perform);
+      if (deleteButton) manage.append(deleteButton);
       const play = document.createElement('button');
       play.id = 'confirm-score'; play.textContent = language === 'zh' ? '自动演奏' : 'Auto play';
       const score = result.score;
       play.onclick = () => confirm?.(score);
-      actions.append(play);
+      perform.append(play);
       if (practice) {
         const button = document.createElement('button');
         button.className = 'secondary';
         button.textContent = language === 'zh' ? '开始等待练习' : 'Start waiting practice';
-        button.onclick = () => practice(score); actions.append(button);
+        button.onclick = () => practice(score); perform.append(button);
       }
       if (save) {
         const button = document.createElement('button');
-        button.id = 'save-score'; button.textContent = language === 'zh' ? '保存到曲库' : 'Save to library';
+        button.id = 'save-score'; button.textContent = editing ? (language === 'zh' ? '保存修改' : 'Save changes') : language === 'zh' ? '保存到曲库' : 'Save to library';
         button.onclick = () => save(score);
-        actions.prepend(button);
+        manage.prepend(button);
       }
     } else {
       const list = document.createElement('ul'); list.id = 'score-errors';
@@ -77,6 +84,9 @@ export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput)
   render();
   return {
     setLanguage(value: Language) { language = value; render(); },
+    setDeleteButton(button: HTMLButtonElement) { deleteButton = button; render(); },
+    setEditing(value: boolean) { editing = value; result = undefined; render(); },
+    clear() { title.value = ''; bpm.value = '60'; text.value = ''; result = undefined; render(); },
     showScore(score: ScoreInput) {
       title.value = score.title; bpm.value = String(score.originalBpm); text.value = score.rawText;
       result = preview(score); render();

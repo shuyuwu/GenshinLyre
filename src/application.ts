@@ -6,6 +6,10 @@ import type { Input, Sound } from './contracts';
 export type AudioState = 'locked' | 'loading' | 'ready' | 'error';
 export interface LocalData {
   snapshot(): DataSnapshot;
+  previewEdit(id: string, input: ScoreInput): import('./local-data').EditPreview;
+  applyEdit(preview: import('./local-data').EditPreview): boolean;
+  previewDelete(id: string): import('./local-data').DeletePreview;
+  applyDelete(preview: import('./local-data').DeletePreview): boolean;
   previewSave(input: ScoreInput): SavePreview;
   applySave(preview: SavePreview, asCopy?: boolean): boolean;
   setPreferences(next: Preferences): void;
@@ -64,6 +68,10 @@ export function createApplication(input: Input, sound: Sound, data: LocalData, r
   return {
     control,
     dataSnapshot: () => data.snapshot(),
+    previewEdit: (id: string, score: ScoreInput) => data.previewEdit(id, score),
+    applyEdit: (preview: import('./local-data').EditPreview) => data.applyEdit(preview),
+    previewDelete: (id: string) => data.previewDelete(id),
+    applyDelete: (preview: import('./local-data').DeletePreview) => data.applyDelete(preview),
     previewSave: (score: ScoreInput) => data.previewSave(score),
     applySave: (preview: SavePreview, asCopy = false) => data.applySave(preview, asCopy),
     setPreferences(changes: Partial<Preferences>) {

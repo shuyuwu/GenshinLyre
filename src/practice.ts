@@ -1,16 +1,22 @@
 import { timelineAt, type ValidScore } from './score';
 import type { PerformanceInput, PerformanceOutput } from './contracts';
 export type PracticeAction = { type: 'start' | 'restart' | 'pause' | 'resume' | 'tick'; now: number }
+  | { type: 'bassTolerance'; now: number; enabled: boolean }
   | { type: 'input'; now: number; input: PerformanceInput };
 export type PracticeSnapshot = Readonly<{
   phase: 'idle' | 'running' | 'paused' | 'ended';
   current: readonly string[]; next: readonly string[]; beat: number; line: number;
+  bassTolerance: boolean; bassErrors: Readonly<{ missing: readonly string[]; extra: readonly string[] }>;
   completed: number; total: number; feedback: 'ready' | 'correct' | 'wrong' | 'release';
 }>;
 let sequence = 0;
 /** Waiting practice: time limits chord attempts, never advancement through the score. */
-export function createPractice(config: { score: ValidScore; mode: 'waiting' }) {
+export function createPractice(config: { score: ValidScore; mode: 'waiting'; bassTolerance?: boolean }) {
   const events = timelineAt(config.score, 1).events;
+  let bassTolerance = config.bassTolerance ?? false;
+  let bassErrors = { missing: [] as string[], extra: [] as string[] };
+  const isBass = (key: string) => 'ZXCVBNM'.includes(key);
+  const tolerant = () => bassTolerance && events[index]?.notes.some(isBass) && events[index]?.notes.some(key => !isBass(key));
   const held = new Map<string, string>();
   let received = new Set<string>();
   let blocked = new Set<string>();
@@ -27,10 +33,14 @@ export function createPractice(config: { score: ValidScore; mode: 'waiting' }) {
       if (!Number.isFinite(action.now) || action.now < last) throw new Error('Non-monotonic time');
       last = action.now;
       const outputs: PerformanceOutput[] = [];
-      // Inclusive 200 ms boundary: input at the deadline is still eligible.
-      if (phase === 'running' && first !== undefined && action.now > first + 200) fail();
+      // Input at the deadline is eligible: 100 ms for tolerant mixed chords, otherwise 200 ms.
+      if (phase === 'running' && first !== undefined && action.now > first + (tolerant() ? 100 : 200)) fail();
+      if (action.type === 'bassTolerance') {
+        bassTolerance = action.enabled; resetAttempt(); blocked = new Set(held.values());
+        bassErrors = { missing: [], extra: [] }; feedback = blocked.size ? 'release' : 'ready';
+      }
       if (action.type === 'start' || action.type === 'restart') {
-        index = 0; phase = 'running'; resetAttempt(); blocked.clear(); feedback = 'ready';
+        bassErrors = { missing: [], extra: [] }; index = 0; phase = 'running'; resetAttempt(); blocked.clear(); feedback = 'ready';
         runId = `practice-${++sequence}`;
       } else if (action.type === 'pause' && phase === 'running') {
         phase = 'paused'; resetAttempt(); blocked.clear(); feedback = 'ready';
@@ -45,12 +55,22 @@ export function createPractice(config: { score: ValidScore; mode: 'waiting' }) {
           outputs.push({ note, runId, at: action.now });
           if (phase === 'running') {
             if (blocked.size) { blocked.add(note); feedback = 'release'; }
-            else if (!events[index].notes.includes(note)) fail();
             else {
-              first ??= action.now; received.add(note);
-              if (events[index].notes.every(key => received.has(key))) {
-                index++; resetAttempt(); feedback = 'correct';
-                if (index === events.length) phase = 'ended';
+              const target = events[index].notes;
+              const relaxed = tolerant();
+              if (!received.size) bassErrors = { missing: [], extra: [] };
+              received.add(note);
+              if (relaxed) bassErrors = {
+                missing: target.filter(key => isBass(key) && !received.has(key)),
+                extra: [...received].filter(key => isBass(key) && !target.includes(key)),
+              };
+              if (!target.includes(note) && !(relaxed && isBass(note))) fail();
+              else {
+                if (!relaxed || !isBass(note)) first ??= action.now;
+                if (target.filter(key => !relaxed || !isBass(key)).every(key => received.has(key))) {
+                  index++; resetAttempt(); feedback = 'correct';
+                  if (index === events.length) phase = 'ended';
+                }
               }
             }
           }
@@ -59,7 +79,8 @@ export function createPractice(config: { score: ValidScore; mode: 'waiting' }) {
       }
       const current = events[index]; const next = events[index + 1];
       const beat = current?.beat ?? events[events.length - 1].beat;
-      const snapshot: PracticeSnapshot = Object.freeze({ phase,
+      const snapshot: PracticeSnapshot = Object.freeze({ phase, bassTolerance,
+        bassErrors: Object.freeze({ missing: Object.freeze([...bassErrors.missing]), extra: Object.freeze([...bassErrors.extra]) }),
         current: Object.freeze([...(current?.notes ?? [])]), next: Object.freeze([...(next?.notes ?? [])]),
         beat, line: config.score.beats[beat - 1].line, completed: index, total: events.length, feedback });
       return { snapshot, outputs };

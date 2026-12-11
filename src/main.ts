@@ -155,10 +155,12 @@ window.addEventListener('pagehide', event => {
 const playbackHost = document.createElement('section');
 playbackHost.id = 'playback';
 playbackHost.hidden = true; root.querySelector('#view-perform')!.prepend(playbackHost);
-playbackHost.innerHTML = `<h2 id="playback-title"></h2><p id="playback-phase"></p><div class="playback-controls"><button id="pause-playback"></button><button id="resume-playback"></button><button id="restart-playback"></button><label><span id="rate-label"></span><input id="playback-rate" type="range" min="25" max="150" step="5" value="100"><output id="rate-value"></output></label></div><p id="event-hints"></p><progress id="playback-progress" max="1"></progress><div id="nearby-score"></div>`;
+playbackHost.innerHTML = `<h2 id="playback-title"></h2><p id="playback-phase"></p><div class="playback-controls"><button id="pause-playback"></button><button id="resume-playback"></button><button id="restart-playback"></button><label><span id="rate-label"></span><input id="playback-rate" type="range" min="25" max="150" step="5" value="100"><output id="rate-value"></output></label></div><label id="bass-setting"><input id="bass-tolerance" type="checkbox"><span id="bass-label"></span></label><p id="bass-errors" aria-live="polite"></p><p id="event-hints"></p><progress id="playback-progress" max="1"></progress><div id="nearby-score"></div>`;
 let playbackView: { snapshot: import('./playback').PlaybackSnapshot; score: import('./score').ValidScore } | undefined;
 function renderPlayback() {
   if (!playbackView) return;
+  playbackHost.querySelector<HTMLElement>('#bass-setting')!.hidden = true;
+  playbackHost.querySelector('#bass-errors')!.textContent = '';
   playbackHost.querySelector<HTMLElement>('.playback-controls')!.hidden = false;
   const { snapshot: s, score } = playbackView;
   playbackHost.hidden = false;
@@ -210,6 +212,12 @@ function renderPractice() {
   if (!practiceView) return;
   playbackHost.querySelector<HTMLElement>('.playback-controls')!.hidden = true;
   const s = practiceView; const zh = language === 'zh';
+  playbackHost.querySelector<HTMLElement>('#bass-setting')!.hidden = false;
+  playbackHost.querySelector<HTMLInputElement>('#bass-tolerance')!.checked = s.bassTolerance;
+  playbackHost.querySelector('#bass-label')!.textContent = zh ? `低音容错：${s.bassTolerance ? '开启' : '关闭'}（仅等待练习混合和弦）` : `Bass tolerance: ${s.bassTolerance ? 'On' : 'Off'} (waiting practice, mixed chords only)`;
+  playbackHost.querySelector('#bass-errors')!.textContent = s.bassErrors.missing.length || s.bassErrors.extra.length
+    ? (zh ? `低音错误 · 缺失：${s.bassErrors.missing.join('') || '—'} · 多余：${s.bassErrors.extra.join('') || '—'}` : `Bass errors · Missing: ${s.bassErrors.missing.join('') || '—'} · Extra: ${s.bassErrors.extra.join('') || '—'}`) : '';
+
   playbackHost.querySelector('#playback-phase')!.textContent = ({ idle: zh ? '未开始' : 'Idle', running: zh ? '等待练习' : 'Waiting practice', paused: zh ? '已暂停 · 按琴键继续' : 'Paused · Play a key to continue', ended: zh ? '练习完成' : 'Practice complete' })[s.phase];
   playbackHost.querySelector('#event-hints')!.textContent = `${zh ? '当前' : 'Current'}: ${s.current.join('') || '—'} · ${zh ? '下一事件' : 'Next'}: ${s.next.join('') || '—'} · ${s.completed}/${s.total} · ${{ ready: zh ? '按当前琴键开始' : 'Play the current keys', correct: zh ? '正确' : 'Correct', wrong: zh ? '错按，请重试' : 'Incorrect, try again', release: zh ? '请松开本次全部琴键后重试' : 'Release all attempted keys to retry' }[s.feedback]}`;
   playbackHost.querySelector<HTMLButtonElement>('#pause-playback')!.disabled = s.phase !== 'running';
@@ -252,3 +260,8 @@ function renderPractice() {
 app.onPractice(snapshot => { practiceView = snapshot; renderPractice(); });
 select.addEventListener('change', () => { renderPractice(); });
 renderPractice();
+
+playbackHost.querySelector<HTMLInputElement>('#bass-tolerance')!.onchange = event => {
+  const checkbox = event.target as HTMLInputElement;
+  app.setPreferences({ bassTolerance: checkbox.checked }); renderLibrary(); checkbox.blur();
+};

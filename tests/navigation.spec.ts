@@ -33,7 +33,7 @@ test('three entries keep performance focused and preserve the score draft across
   await page.locator('#tab-settings').click();
   await expect(page.locator('#language')).toBeVisible();
   await expect(page.locator('#preferred-rate')).toBeVisible();
-  await expect(page.locator('#bass-tolerance')).toHaveCount(0);
+  await expect(page.locator('#bass-tolerance')).toBeHidden();
   await page.locator('#tab-library').click();
   await expect(page.getByLabel('Song title', { exact: true })).toHaveValue('Draft');
   await expect(page.getByLabel('Score text', { exact: true })).toHaveValue('/S D/');

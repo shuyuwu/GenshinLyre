@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 import { prepareScore } from '../src/score';
 import { createPractice } from '../src/practice';
 import { openEditor, setLanguage } from './ui';
-function session(rawText: string) {
+function session(rawText: string, bassTolerance = false) {
   const result = prepareScore({ title: 'Practice', originalBpm: 60, rawText });
   if (!result.ok) throw new Error('Invalid fixture');
-  const practice = createPractice({ score: result.score, mode: 'waiting' });
+  const practice = createPractice({ score: result.score, mode: 'waiting', bassTolerance });
   practice.dispatch({ type: 'start', now: 0 });
   return { practice, key: (note: string, down: boolean, now: number, source = 'keyboard') => practice.dispatch({ type: 'input', now, input: { note, down, source } }) };
 }
@@ -126,4 +126,76 @@ test('automatic playback keeps its controls without a practice entry and restore
   await expect(page.locator('#playback .playback-controls')).toBeVisible();
   await expect(page.locator('#playback-rate')).toBeVisible();
   await expect(page.locator('#playback').getByRole('button', { name: 'Start waiting practice' })).toHaveCount(0);
+});
+
+
+test('bass tolerance accepts Q and XQ and preserves missing and extra bass feedback', () => {
+  const q = session('/(ZQ)/', true).key('Q', true, 0);
+  expect(q.snapshot).toMatchObject({ phase: 'ended', bassErrors: { missing: ['Z'], extra: [] } });
+  const { key, practice } = session('/(ZQ)/', true);
+  key('X', true, 0); key('X', false, 1);
+  practice.dispatch({ type: 'tick', now: 10000 });
+  const result = key('Q', true, 10001);
+  expect(result.snapshot).toMatchObject({ phase: 'ended', bassErrors: { missing: ['Z'], extra: ['X'] } });
+  expect(practice.dispatch({ type: 'tick', now: 20000 }).snapshot.bassErrors).toEqual(result.snapshot.bassErrors);
+  expect(result.outputs.map(output => output.note)).toEqual(['Q']);
+});
+
+test('ZW and extra high W fail before completion; complete chords immediately release the event', () => {
+  for (const keys of ['ZW', 'ZWQ']) {
+    const { key } = session('/(ZQ)/', true);
+    let result;
+    for (const [i, note] of [...keys].entries()) result = key(note, true, i);
+    expect(result!.snapshot).toMatchObject({ completed: 0, feedback: 'release' });
+  }
+  const { key } = session('/(ZQ)W/', true);
+  key('Z', true, 0);
+  expect(key('Q', true, 1).snapshot.completed).toBe(1);
+  expect(key('W', true, 2).snapshot.phase).toBe('ended');
+});
+
+for (const elapsed of [99, 100, 101]) test(`mixed chord tolerance window at ${elapsed} ms`, () => {
+  const { key } = session('/(ZQS)/', true);
+  key('Z', true, 0); key('Q', true, 1000);
+  expect(key('S', true, 1000 + elapsed).snapshot.completed).toBe(elapsed <= 100 ? 1 : 0);
+});
+
+test('disabled tolerance and pure bass events remain strict', () => {
+  expect(session('/(ZQ)/').key('Q', true, 0).snapshot.completed).toBe(0);
+  for (const text of ['/Z/', '/(ZX)/']) {
+    const { key } = session(text, true);
+    expect(key('C', true, 0).snapshot).toMatchObject({ completed: 0, feedback: 'release' });
+  }
+  const { key } = session('/(ZX)/', true);
+  key('Z', true, 0);
+  expect(key('X', true, 200).snapshot.phase).toBe('ended');
+});
+
+test('UI toggle persists and shows bilingual bass errors through real practice input', async ({ page }) => {
+  await page.goto('/'); await setLanguage(page, 'en'); await openEditor(page);
+  await page.getByLabel('Song title', { exact: true }).fill('Bass');
+  await page.getByLabel('Score text', { exact: true }).fill('/(ZQ)/(ZQ)/(ZQ)/');
+  await page.getByRole('button', { name: 'Preview score' }).click();
+  await page.getByRole('button', { name: 'Start waiting practice' }).click();
+  const toggle = page.getByRole('checkbox', { name: /Bass tolerance/ });
+  await expect(toggle).not.toBeChecked();
+  await toggle.check(); await page.keyboard.press('q');
+  await expect(page.locator('#event-hints')).toContainText('1/3');
+  await expect(page.locator('#bass-errors')).toContainText('Missing: Z');
+  await page.keyboard.press('x'); await page.waitForTimeout(150); await page.keyboard.press('q');
+  await expect(page.locator('#event-hints')).toContainText('2/3');
+  await expect(page.locator('#bass-errors')).toContainText('Extra: X');
+  await toggle.uncheck(); await page.keyboard.press('q');
+  await expect(page.locator('#event-hints')).toContainText('2/3');
+  await setLanguage(page, 'zh');
+  await expect(page.getByRole('checkbox', { name: /低音容错：关闭/ })).not.toBeChecked();
+  await page.getByRole('checkbox', { name: /低音容错/ }).check();
+  await page.keyboard.press('q');
+  await expect(page.locator('#bass-errors')).toContainText('低音错误');
+  await page.reload(); await openEditor(page);
+  await page.getByLabel('歌名', { exact: true }).fill('恢复');
+  await page.getByLabel('谱文', { exact: true }).fill('/(ZQ)/');
+  await page.getByRole('button', { name: '预览曲谱' }).click();
+  await page.getByRole('button', { name: '开始等待练习' }).click();
+  await expect(page.getByRole('checkbox', { name: /低音容错：开启/ })).toBeChecked();
 });

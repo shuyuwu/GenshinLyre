@@ -59,7 +59,7 @@ test('save, reload and select same-name scores with restored preferences', async
   await page.reload();
   await expect(page.locator('#language')).toHaveValue('zh');
   await expect(page.locator('#preferred-rate')).toHaveValue('55');
-  await expect(page.locator('#bass-tolerance')).toHaveCount(0);
+  await expect(page.locator('#bass-tolerance')).toBeHidden();
   await page.locator('#tab-library').click();
   const songs = page.locator('#saved-scores button');
   await expect(songs).toHaveCount(2);

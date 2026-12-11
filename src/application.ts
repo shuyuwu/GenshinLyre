@@ -66,7 +66,11 @@ export function createApplication(input: Input, sound: Sound, data: LocalData, r
     dataSnapshot: () => data.snapshot(),
     previewSave: (score: ScoreInput) => data.previewSave(score),
     applySave: (preview: SavePreview, asCopy = false) => data.applySave(preview, asCopy),
-    setPreferences: (changes: Partial<Preferences>) => data.setPreferences({ ...data.snapshot().preferences, ...changes }),
+    setPreferences(changes: Partial<Preferences>) {
+      data.setPreferences({ ...data.snapshot().preferences, ...changes });
+      if (changes.bassTolerance !== undefined && practice && selected)
+        practiceListener(practice.dispatch({ type: 'bassTolerance', enabled: changes.bassTolerance, now: performance.now() }).snapshot, selected);
+    },
     leavePerformance() { control({ type: 'pause', now: performance.now() }); input.clear(); },
     onPractice(listener: typeof practiceListener) { practiceListener = listener; },
     onPlayback(listener: typeof playbackListener) { playbackListener = listener; },
@@ -79,7 +83,7 @@ export function createApplication(input: Input, sound: Sound, data: LocalData, r
       practice = undefined; selected = score; player = createPlayback(score);
       control({ type: 'rate', rate, now: performance.now() });
       if (mode === 'waiting') {
-        practice = createPractice({ score, mode: 'waiting' });
+        practice = createPractice({ score, mode: 'waiting', bassTolerance: data.snapshot().preferences.bassTolerance });
         for (const [id, note] of held) practice.dispatch({ type: 'input', now: performance.now(), input: { note, source: id.slice(0, id.lastIndexOf(':')), down: true } });
       }
       control({ type: 'start', now: performance.now() });

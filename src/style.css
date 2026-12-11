@@ -66,6 +66,9 @@ footer { margin-top: 20px; }
   .score-perform-actions button { flex: 1 1 auto; }
 }
 .score-actions > #example-score, .score-actions > #delete-score { margin-left: auto; }
+@media(max-width:650px) {
+  .score-actions > #example-score, .score-actions > #delete-score { margin-left: 0; }
+}
 .score-preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .score-actions { flex-wrap: wrap; }
 #save-score { background: #365e50; color: white; border-color: #365e50; }

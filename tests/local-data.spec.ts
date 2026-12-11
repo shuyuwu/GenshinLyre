@@ -26,7 +26,9 @@ test('save valid same-name copies and reload original sources with stable identi
   expect(data.applySave(first)).toBe(true);
   const second = data.previewSave({ title: 'Song', originalBpm: 120, rawText: '/Q/' });
   if (!second.ok) throw new Error('Expected valid preview');
-  data.applySave(second);
+  expect(second.duplicateTitle).toBe(true);
+  expect(data.applySave(second)).toBe(false);
+  expect(data.applySave(second, true)).toBe(true);
   const reloaded = createLocalData(storage, 'en').snapshot();
   expect(reloaded.scores.map(entry => entry.score.title)).toEqual(['Song', 'Song']);
   expect(new Set(reloaded.scores.map(entry => entry.id)).size).toBe(2);

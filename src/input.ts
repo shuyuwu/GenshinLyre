@@ -1,5 +1,5 @@
 import { rows, type Input, type PerformanceInput } from './contracts';
-export function createBrowserInput(): Input {
+export function createBrowserInput(isEnabled: () => boolean = () => true): Input {
   const pauseListeners = new Set<() => void>();
   const held = new Map<string, string>();
   const listeners = new Set<(event: PerformanceInput) => void>();
@@ -20,7 +20,7 @@ export function createBrowserInput(): Input {
     const note = noteAt(event);
     const editing = event.composedPath().some(target => target instanceof HTMLElement &&
       (target.matches('input,textarea,select,[role="textbox"]') || target.isContentEditable));
-    if (!note || event.repeat || event.isComposing || editing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!isEnabled() || !note || event.repeat || event.isComposing || editing || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     emit(note, 'keyboard', true);
   };

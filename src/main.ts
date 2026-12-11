@@ -13,7 +13,32 @@ const copy = {
 const data = createLocalData(createBrowserStorage(), navigator.languages?.[0] ?? navigator.language);
 let language = data.snapshot().preferences.language;
 const root = document.querySelector<HTMLDivElement>('#app')!;
-root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></header><main><div class="eyebrow">WINDSONG · 21 NOTES</div><h1></h1><p class="subtitle"></p><section><div class="section-heading"><div><h2></h2><p id="intro"></p></div><span class="badge">♪</span></div><div class="audio"><p role="status" aria-live="polite"></p><button id="enable"></button></div><div class="keyboard"></div><p class="tip"></p></section><section id="score-editor"></section><footer></footer></main>`;
+root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><nav aria-label="Navigation"><button id="tab-perform" data-view="perform" aria-current="page"></button><button id="tab-library" data-view="library"></button><button id="tab-settings" data-view="settings"></button></nav></header><main><div class="eyebrow"></div><h1></h1><p class="subtitle"></p><div id="view-perform"><section id="instrument"><div class="section-heading"><h2 id="instrument-heading"></h2><button id="enable"></button></div><p id="intro"></p><div class="audio"><p role="status" aria-live="polite"></p></div><div class="keyboard"></div><p class="tip"></p></section></div><div id="view-library" hidden><section id="library"><div class="section-heading"><h2 id="library-heading"></h2><button id="add-score" class="primary" aria-expanded="false" aria-controls="score-editor"></button></div><p id="library-empty"></p><div id="saved-scores"></div></section><section id="score-editor" hidden></section></div><div id="view-settings" hidden><section id="settings"><h2 id="settings-heading"></h2><label class="setting-row"><span id="language-label"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label><label class="setting-row"><span id="preferred-rate-label"></span><span class="rate-setting"><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></span></label></section></div><p id="save-status" aria-live="polite"></p><footer></footer></main>`;
+type View = 'perform' | 'library' | 'settings';
+let activeView: View = 'perform';
+function showView(view: View) {
+  const moveFocus = root.querySelector(`#view-${activeView}`)!.contains(document.activeElement);
+  if (activeView === 'perform' && view !== 'perform') {
+    app.control({ type: 'pause', now: performance.now() }); input.clear();
+  }
+  activeView = view;
+  for (const name of ['perform', 'library', 'settings'] as const) {
+    root.querySelector<HTMLElement>(`#view-${name}`)!.hidden = name !== view;
+    const button = root.querySelector(`[data-view="${name}"]`)!;
+    if (name === view) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  }
+  if (moveFocus) root.querySelector<HTMLButtonElement>(`#tab-${view}`)!.focus();
+}
+root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => {
+  button.onclick = () => showView(button.dataset.view as View);
+});
+const editorHost = root.querySelector<HTMLElement>('#score-editor')!;
+const addScore = root.querySelector<HTMLButtonElement>('#add-score')!;
+addScore.onclick = () => {
+  editorHost.hidden = !editorHost.hidden;
+  addScore.setAttribute('aria-expanded', String(!editorHost.hidden));
+  if (!editorHost.hidden) editorHost.querySelector<HTMLInputElement>('#score-title')!.focus();
+};
 const keyboard = root.querySelector('.keyboard')!;
 rows.forEach((row, index) => {
   const group = document.createElement('div'); group.className = 'row';
@@ -35,7 +60,10 @@ function render(state: AudioState, held: ReadonlySet<string>) {
   root.querySelector('#brand')!.textContent = text.title;
   root.querySelector('h1')!.textContent = text.title;
   root.querySelector('.subtitle')!.textContent = text.subtitle;
-  root.querySelector('h2')!.textContent = text.mode;
+  root.querySelector('#instrument-heading')!.textContent = text.mode;
+  const zh = language === 'zh';
+  for (const [id, value] of [['tab-perform', zh ? '演奏' : 'Perform'], ['tab-library', zh ? '曲库' : 'Library'], ['tab-settings', zh ? '设置' : 'Settings'], ['add-score', zh ? '添加曲谱' : 'Add a score'], ['settings-heading', zh ? '设置' : 'Settings'], ['language-label', text.language]]) root.querySelector(`#${id}`)!.textContent = value;
+  root.querySelector('nav')!.setAttribute('aria-label', zh ? '主导航' : 'Main navigation');
   root.querySelector('#intro')!.textContent = text.intro;
   root.querySelector('[role="status"]')!.textContent = text[state];
   enable.textContent = state === 'error' ? text.retry : text.enable;
@@ -48,41 +76,47 @@ function render(state: AudioState, held: ReadonlySet<string>) {
     button.setAttribute('aria-pressed', String(held.has(button.dataset.note!)));
   });
 }
-const input = createBrowserInput();
+const input = createBrowserInput(() => activeView === 'perform');
 const app = createApplication(input, createBrowserSound(), render);
 enable.onclick = () => { void app.initialize(); };
 const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, app.previewScore, language,
-  score => { void app.selectScore(score, data.snapshot().preferences.rate); },
-  score => { data.applySave(data.previewSave(score)); renderLibrary(); });
-const libraryHost = document.createElement('section');
-root.querySelector('main')!.insertBefore(libraryHost, root.querySelector('#score-editor'));
-libraryHost.id = 'library';
-libraryHost.innerHTML = `<h2 id="library-heading"></h2><p id="library-empty"></p><div id="saved-scores"></div><div class="preferences"><label><span id="preferred-rate-label"></span><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></label><label><input id="bass-tolerance" type="checkbox"><span id="bass-label"></span></label></div><p id="bass-help"></p><p id="save-status" aria-live="polite"></p>`;
+  score => { showView('perform'); void app.selectScore(score, data.snapshot().preferences.rate); },
+  score => {
+    const preview = data.previewSave(score);
+    if (preview.duplicateTitle && !window.confirm(language === 'zh'
+      ? `曲库中已有名为「${score.title}」的曲谱。是否另存副本？原有曲谱不会被覆盖。`
+      : `A score named “${score.title}” already exists. Save a separate copy? The existing score will be kept.`)) return;
+    data.applySave(preview, preview.duplicateTitle); renderLibrary();
+  });
+const libraryHost = root.querySelector<HTMLElement>('#library')!;
+const settingsHost = root.querySelector<HTMLElement>('#settings')!;
 function renderLibrary() {
   const { scores, preferences, status } = data.snapshot();
   const zh = language === 'zh';
-  libraryHost.querySelector('#library-heading')!.textContent = zh ? '自定义曲库与偏好' : 'Custom library and preferences';
+  libraryHost.querySelector('#library-heading')!.textContent = zh ? '我的曲谱' : 'My scores';
   const empty = libraryHost.querySelector<HTMLElement>('#library-empty')!;
-  empty.hidden = scores.length > 0; empty.textContent = zh ? '预览有效曲谱后，可保存到此浏览器。' : 'Preview a valid score to save it in this browser.';
+  empty.hidden = scores.length > 0; empty.textContent = zh ? '还没有保存的曲谱。添加一首，开始你的演奏。' : 'No saved scores yet. Add one to start playing.';
   const list = libraryHost.querySelector('#saved-scores')!; list.replaceChildren();
   for (const entry of scores) {
     const button = document.createElement('button');
     button.textContent = `${entry.score.title} · ${entry.score.originalBpm} BPM`;
-    button.onclick = () => editor.showScore(entry.score);
+    button.onclick = () => {
+      editorHost.hidden = false; addScore.setAttribute('aria-expanded', 'true');
+      editor.showScore(entry.score);
+      editorHost.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
     list.append(button);
   }
-  libraryHost.querySelector('#preferred-rate-label')!.textContent = zh ? '速度倍率' : 'Playback speed';
-  libraryHost.querySelector<HTMLInputElement>('#preferred-rate')!.value = String(Math.round(preferences.rate * 100));
-  libraryHost.querySelector('#preferred-rate-value')!.textContent = `${Math.round(preferences.rate * 100)}%`;
-  libraryHost.querySelector<HTMLInputElement>('#bass-tolerance')!.checked = preferences.bassTolerance;
-  libraryHost.querySelector('#bass-label')!.textContent = zh ? '等待练习低音容错' : 'Bass tolerance for waiting practice';
-  libraryHost.querySelector('#bass-help')!.textContent = zh ? '仅用于等待练习；练习模式尚未开放。' : 'For waiting practice only; practice modes are not available yet.';
-  libraryHost.querySelector('#save-status')!.textContent = ({
+  settingsHost.querySelector('#preferred-rate-label')!.textContent = zh ? '默认速度倍率' : 'Default playback speed';
+  settingsHost.querySelector<HTMLInputElement>('#preferred-rate')!.value = String(Math.round(preferences.rate * 100));
+  settingsHost.querySelector('#preferred-rate-value')!.textContent = `${Math.round(preferences.rate * 100)}%`;
+  root.querySelector('#save-status')!.textContent = ({
     idle: zh ? '尚无已保存的数据' : 'No saved data yet',
     saved: zh ? '已保存到此浏览器' : 'Saved in this browser',
     unsaved: zh ? '尚未保存：写入失败，本次数据仍可使用。' : 'Not saved: writing failed. Your data is still available for this session.',
     'load-error': zh ? '载入失败：原有数据未被覆盖，本次更改尚未保存。' : 'Loading failed: existing data was preserved. Changes in this session are not saved.',
   })[status];
+  root.querySelector('#save-status')!.classList.toggle('save-warning', status === 'unsaved' || status === 'load-error');
 }
 function saveRate(rate: number) {
   data.setPreferences({ ...data.snapshot().preferences, rate }); renderLibrary();
@@ -91,10 +125,8 @@ function changeRate(event: Event) {
   const rate = Number((event.target as HTMLInputElement).value) / 100;
   app.control({ type: 'rate', rate, now: performance.now() }); saveRate(rate);
 }
-libraryHost.querySelector<HTMLInputElement>('#preferred-rate')!.oninput = changeRate;
-libraryHost.querySelector<HTMLInputElement>('#bass-tolerance')!.onchange = event => {
-  data.setPreferences({ ...data.snapshot().preferences, bassTolerance: (event.target as HTMLInputElement).checked }); renderLibrary();
-};
+settingsHost.querySelector<HTMLInputElement>('#preferred-rate')!.oninput = changeRate;
+
 renderLibrary();
 select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; data.setPreferences({ ...data.snapshot().preferences, language }); app.refresh(); editor.setLanguage(language); renderLibrary(); };
 keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
@@ -118,7 +150,8 @@ window.addEventListener('pagehide', event => {
 });
 
 const playbackHost = document.createElement('section');
-playbackHost.hidden = true; root.querySelector('main')!.insertBefore(playbackHost, root.querySelector('#score-editor'));
+playbackHost.id = 'playback';
+playbackHost.hidden = true; root.querySelector('#view-perform')!.prepend(playbackHost);
 playbackHost.innerHTML = `<h2 id="playback-title"></h2><p id="playback-phase"></p><div class="playback-controls"><button id="pause-playback"></button><button id="resume-playback"></button><button id="restart-playback"></button><label><span id="rate-label"></span><input id="playback-rate" type="range" min="25" max="150" step="5" value="100"><output id="rate-value"></output></label></div><p id="event-hints"></p><progress id="playback-progress" max="1"></progress><div id="nearby-score"></div>`;
 let playbackView: { snapshot: import('./playback').PlaybackSnapshot; score: import('./score').ValidScore } | undefined;
 function renderPlayback() {

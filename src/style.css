@@ -12,6 +12,36 @@
 #saved-scores { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
 #saved-scores button, #save-score, #confirm-score { padding: 10px 16px; border: 1px solid #becbc1; border-radius: 7px; background: #f1f4ea; color: #365e50; }
 #save-score { margin-left: 12px; }
-.preferences { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.preferences label { display: flex; align-items: center; gap: 10px; }
-#bass-help, #save-status { font-size: 13px; color: #526e60; }
+[hidden] { display: none !important; }
+header { max-width: 1200px; margin: auto; gap: 24px; }
+nav { display: flex; gap: 6px; padding: 5px; border: 1px solid #d8e0d5; border-radius: 12px; background: #eaf0e5; }
+nav button { border: 0; border-radius: 8px; background: transparent; color: #657a6d; padding: 10px 24px; }
+nav button[aria-current="page"] { background: #fffef8; color: #284d3c; box-shadow: 0 2px 6px #314f3914; font-weight: 650; }
+main { margin-top: 36px; }
+h1 { font-size: 36px; margin: 12px 0; }
+.subtitle { margin-bottom: 28px; }
+#library { margin-top: 0; }
+#playback { margin-bottom: 24px; }
+.primary, .secondary, .playback-controls button { padding: 10px 16px; border: 1px solid #becbc1; border-radius: 7px; background: transparent; color: #365e50; }
+.primary { background: #365e50; color: white; border-color: #365e50; }
+.section-heading > button { flex-shrink: 0; white-space: nowrap; }
+#enable, #add-score { width: 12rem; height: 44px; flex-shrink: 0; padding: 10px 16px; line-height: 22px; }
+input[type="range"] { accent-color: #386c56; }
+.playback-controls button:disabled { cursor: default; opacity: .45; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 1px solid #e5e8df; }
+.setting-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.rate-setting { display: flex; align-items: center; gap: 12px; }
+#preferred-rate-value { min-width: 4ch; text-align: right; }
+#save-status { text-align: right; margin: 14px 4px 0; font-size: 12px; }
+#save-status.save-warning { text-align: left; color: #8d3c31; background: #fff0e7; border: 1px solid #e5bc9e; padding: 12px 16px; border-radius: 8px; }
+footer { margin-top: 20px; }
+@media(max-width:650px) {
+  header { flex-wrap: wrap; justify-content: center; padding: 18px 12px; gap: 16px; }
+  nav { width: 100%; }
+  nav button { flex: 1; padding: 10px 12px; }
+  main { margin-top: 24px; }
+  .section-heading { gap: 12px; }
+  .section-heading h2 { font-size: 18px; }
+  .setting-row { flex-wrap: wrap; gap: 12px; }
+  .playback-controls label { flex-wrap: wrap; }
+}

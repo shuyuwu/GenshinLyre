@@ -9,7 +9,7 @@ export interface SnapshotStorage {
 }
 export type SavedScore = Readonly<{ id: string; kind: 'custom'; score: ValidScore }>;
 type StoredSnapshot = { version: 1; scores: { id: string; title: string; originalBpm: number; rawText: string }[]; preferences: Preferences };
-type SavePreview = ReturnType<typeof prepareScore> & { revision: number };
+type SavePreview = ReturnType<typeof prepareScore> & { revision: number; duplicateTitle: boolean };
 
 export function createLocalData(storage: SnapshotStorage, browserLanguage: string) {
   let scores: readonly SavedScore[] = Object.freeze([]);
@@ -43,12 +43,16 @@ export function createLocalData(storage: SnapshotStorage, browserLanguage: strin
   } catch { status = 'load-error'; }
   return {
     snapshot,
-    previewSave(input: ScoreInput): SavePreview { return { ...prepareScore(input), revision }; },
-    applySave(preview: SavePreview) {
+    previewSave(input: ScoreInput): SavePreview {
+      const result = prepareScore(input);
+      return { ...result, revision, duplicateTitle: result.ok && scores.some(entry => entry.score.title === result.score.title) };
+    },
+    applySave(preview: SavePreview, asCopy = false) {
       if (!preview.ok || preview.revision !== revision) return false;
       // Revalidate the source at the mutation boundary; never trust derived caller data.
       const result = prepareScore(preview.original);
       if (!result.ok) return false;
+      if (!asCopy && scores.some(entry => entry.score.title === result.score.title)) return false;
       scores = Object.freeze([...scores, Object.freeze({ id: crypto.randomUUID(), kind: 'custom' as const, score: result.score })]);
       revision++; save(); return true;
     },

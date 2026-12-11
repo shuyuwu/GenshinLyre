@@ -1,3 +1,4 @@
+import { setLanguage } from './ui';
 import { test, expect } from '@playwright/test';
 test('open and play physical positions and virtual keys without selecting a score', async ({ page }) => {
   await page.goto('/');
@@ -17,7 +18,7 @@ test('failed samples show a bilingual retry and recover', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /启用声音|Enable audio/ }).click();
   await expect(page.getByRole('status')).toContainText(/失败|failed/);
-  await page.getByRole('combobox').selectOption('zh');
+  await setLanguage(page, 'zh');
   await expect(page.getByRole('status')).toContainText('声音初始化失败');
   await page.unroute('**/*.mp3');
   await page.getByRole('button', { name: '重试加载声音' }).click();

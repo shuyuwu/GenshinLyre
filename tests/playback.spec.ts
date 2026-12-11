@@ -1,3 +1,4 @@
+import { setLanguage, openEditor } from './ui';
 import { test, expect } from '@playwright/test';
 import { prepareScore } from '../src/score';
 import { createPlayback } from '../src/playback';
@@ -35,7 +36,8 @@ test('pause freezes time; resume, speed and restart invalidate old runs', () => 
 
 test('confirm score, pause on blur, change speed and explicitly resume to finish in both languages', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#language').selectOption('en');
+  await setLanguage(page, 'en');
+  await openEditor(page);
   await page.getByLabel('Song title', { exact: true }).fill('Audition');
   await page.getByLabel('Score text', { exact: true }).fill('/SD//(SQ)/');
   await page.getByRole('button', { name: 'Preview score' }).click();
@@ -48,7 +50,7 @@ test('confirm score, pause on blur, change speed and explicitly resume to finish
   const progress = await page.locator('#playback-progress').getAttribute('value');
   await page.waitForTimeout(150);
   expect(await page.locator('#playback-progress').getAttribute('value')).toBe(progress);
-  await page.locator('#language').selectOption('zh');
+  await setLanguage(page, 'zh');
   await expect(page.locator('#playback-phase')).toContainText('已暂停');
   await page.getByRole('button', { name: '继续', exact: true }).click();
   await page.locator('#playback-rate').fill('150');
@@ -108,7 +110,8 @@ test('beat-start events play once across start, exact pause, rate and restart', 
 
 test('three groups preview and schedule real audio from the beat start', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#language').selectOption('en');
+  await setLanguage(page, 'en');
+  await openEditor(page);
   await expect(page.locator('#editor-intro')).toContainText('Groups share the beat equally');
   await page.getByLabel('Song title', { exact: true }).fill('Three groups');
   await page.getByLabel('Original BPM', { exact: true }).fill('60');
@@ -130,7 +133,7 @@ test('three groups preview and schedule real audio from the beat start', async (
   expect(starts).toHaveLength(3);
   expect(starts[1] - starts[0]).toBeCloseTo(1 / 3, 1);
   expect(starts[2] - starts[1]).toBeCloseTo(1 / 3, 1);
-  await page.locator('#language').selectOption('zh');
+  await setLanguage(page, 'zh');
   await expect(page.locator('#editor-intro')).toContainText('各组平分一拍');
 });
 
@@ -148,7 +151,8 @@ test('playback lines index normalized text while errors retain original input co
 
 test('playing score displays normalized lines and highlights the next normalized line', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#language').selectOption('en');
+  await setLanguage(page, 'en');
+  await openEditor(page);
   await page.getByLabel('Song title', { exact: true }).fill('Normalized lines');
   const rawText = '\n s \n\n/\n d\n';
   await page.getByLabel('Score text', { exact: true }).fill(rawText);
@@ -163,7 +167,8 @@ test('playing score displays normalized lines and highlights the next normalized
 
 test('playing event colors its occurrence while the line stays aligned with a separate bar', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#language').selectOption('en');
+  await setLanguage(page, 'en');
+  await openEditor(page);
   await page.getByLabel('Song title', { exact: true }).fill('Event colors');
   await page.getByLabel('Original BPM', { exact: true }).fill('20');
   await page.getByLabel('Score text', { exact: true }).fill('/(SQ) SQ//\n/S/');
@@ -196,7 +201,8 @@ test('playing event colors its occurrence while the line stays aligned with a se
 
 test('score window shows at most three lines when playing, paused, ended and restarted', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#language').selectOption('en');
+  await setLanguage(page, 'en');
+  await openEditor(page);
   await page.getByLabel('Song title', { exact: true }).fill('Three-line window');
   await page.getByLabel('Original BPM', { exact: true }).fill('60');
   await page.getByLabel('Score text', { exact: true }).fill('/S/\n/D/\n/F/\n/G/\n/H/');

@@ -1,3 +1,4 @@
+import { setLanguage, openEditor } from './ui';
 import { test, expect } from '@playwright/test';
 import { prepareScore, timelineAt } from '../src/score';
 
@@ -87,7 +88,8 @@ test('invalid timeline rate or range fails explicitly instead of truncating', ()
 
 test('pasted score preview keeps input, locates corrections and switches language', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('combobox').selectOption('en');
+  await setLanguage(page, 'en');
+  await openEditor(page);
   await page.getByLabel('Song title').fill('  My song  ');
   await page.getByLabel('Original BPM').fill('60');
   await page.getByLabel('Score text').fill('/sd\nD/');
@@ -100,9 +102,10 @@ test('pasted score preview keeps input, locates corrections and switches languag
   await page.getByRole('button', { name: 'Preview score' }).click();
   await expect(page.locator('#score-errors')).toContainText('Line 2 · Beat 1 · Column 4');
   await expect(page.locator('#score-errors')).toContainText('Duplicate');
-  await page.getByRole('combobox').selectOption('zh');
+  await setLanguage(page, 'zh');
   await expect(page.locator('#score-errors')).toContainText('重复');
   await expect(page.locator('#score-errors')).toContainText('第 2 行');
+  await page.locator('#tab-perform').click();
   await page.getByRole('button', { name: '启用声音' }).click();
   await expect(page.getByRole('status')).toContainText('就绪');
   await page.locator('[data-note="A"]').click();

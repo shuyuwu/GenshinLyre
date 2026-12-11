@@ -10,7 +10,7 @@ const copy = {
     errors: { title: '请输入去除首尾空白后非空的歌名。', bpm: '原速 BPM 必须为 20–300 的整数。', empty: '请至少添加一个可演奏事件。', character: '存在不支持的字符。', unpaired: '括号不配对。', nested: '不允许嵌套括号。', chordWhitespace: '请移除和弦括号内的空白。', emptyChord: '和弦不能为空。', duplicate: '和弦中存在重复音符键。' } },
 } satisfies Record<Language, { heading: string; intro: string; title: string; bpm: string; text: string; preview: string; sample: string; normalized: string; valid: string; beats: string; events: string; example: string; errors: Record<ScoreErrorCode, string> }>;
 
-export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput) => PreparedScore, initialLanguage: Language, confirm?: (score: import('./score').ValidScore) => void) {
+export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput) => PreparedScore, initialLanguage: Language, confirm?: (score: import('./score').ValidScore) => void, save?: (score: import('./score').ValidScore) => void) {
   host.innerHTML = `<h2 id="editor-heading"></h2><p id="editor-intro"></p><form novalidate><div class="score-fields"><label><span id="title-label"></span><input id="score-title" type="text" required></label><label><span id="bpm-label"></span><input id="score-bpm" type="number" min="20" max="300" step="1" value="60" required></label></div><label><span id="text-label"></span><textarea id="score-text" rows="6" spellcheck="false" placeholder="/S D/&#10;/(SQ)D/"></textarea></label><div class="score-actions"><button id="preview-score" type="submit"></button><button id="example-score" type="button"></button></div></form><div id="score-preview" aria-live="polite"></div>`;
   const form = host.querySelector<HTMLFormElement>('form')!;
   const title = host.querySelector<HTMLInputElement>('#score-title')!;
@@ -33,6 +33,12 @@ export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput)
       const score = result.score;
       play.onclick = () => confirm?.(score);
       output.append(play);
+      if (save) {
+        const button = document.createElement('button');
+        button.id = 'save-score'; button.textContent = language === 'zh' ? '保存到曲库' : 'Save to library';
+        button.onclick = () => save(score);
+        output.append(button);
+      }
     } else {
       const list = document.createElement('ul'); list.id = 'score-errors';
       for (const error of result.errors) {
@@ -61,5 +67,11 @@ export function mountScoreEditor(host: HTMLElement, preview: (input: ScoreInput)
   };
   form.oninput = () => { result = undefined; render(); };
   render();
-  return { setLanguage(value: Language) { language = value; render(); } };
+  return {
+    setLanguage(value: Language) { language = value; render(); },
+    showScore(score: ScoreInput) {
+      title.value = score.title; bpm.value = String(score.originalBpm); text.value = score.rawText;
+      result = preview(score); render();
+    },
+  };
 }

@@ -43,12 +43,13 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
   return {
     control,
     onPlayback(listener: typeof playbackListener) { playbackListener = listener; },
-    async selectScore(score: ValidScore) {
+    async selectScore(score: ValidScore, rate = 1) {
       control({ type: 'pause', now: performance.now() });
       const request = ++generation;
       await initialize();
       if (request !== generation || state !== 'ready') return;
       selected = score; player = createPlayback(score);
+      control({ type: 'rate', rate, now: performance.now() });
       control({ type: 'start', now: performance.now() });
     }, previewScore: prepareScore, initialize, virtual: input.virtual, refresh: display, dispose() { generation++; control({ type: 'pause', now: performance.now() }); clearInterval(timer); unsubscribePause(); unsubscribe(); input.dispose(); } };
 }

@@ -8,3 +8,10 @@
 .current-line::before { content: ''; position: absolute; left: -.8rem; top: 0; bottom: 0; width: 3px; background: #386c56; }
 .playing-event { color: #963e20; background: #ffe2ad; border-radius: 3px; }
 #playback-progress { width: 100%; accent-color: #386c56; }
+#library { margin-top: 28px; }
+#saved-scores { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
+#saved-scores button, #save-score, #confirm-score { padding: 10px 16px; border: 1px solid #becbc1; border-radius: 7px; background: #f1f4ea; color: #365e50; }
+#save-score { margin-left: 12px; }
+.preferences { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.preferences label { display: flex; align-items: center; gap: 10px; }
+#bass-help, #save-status { font-size: 13px; color: #526e60; }

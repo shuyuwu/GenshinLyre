@@ -9,14 +9,15 @@ export interface SnapshotStorage {
 }
 export type SavedScore = Readonly<{ id: string; kind: 'custom'; score: ValidScore }>;
 type StoredSnapshot = { version: 1; scores: { id: string; title: string; originalBpm: number; rawText: string }[]; preferences: Preferences };
-type SavePreview = ReturnType<typeof prepareScore> & { revision: number; duplicateTitle: boolean };
+export type SavePreview = ReturnType<typeof prepareScore> & { revision: number; duplicateTitle: boolean };
+export type DataSnapshot = Readonly<{ scores: readonly SavedScore[]; preferences: Preferences; status: 'idle' | 'saved' | 'unsaved' | 'load-error'; revision: number }>;
 
 export function createLocalData(storage: SnapshotStorage, browserLanguage: string) {
   let scores: readonly SavedScore[] = Object.freeze([]);
   let preferences: Preferences = Object.freeze({ rate: 1, bassTolerance: false, language: browserLanguage.toLowerCase().startsWith('zh') ? 'zh' : 'en' });
   let status: 'idle' | 'saved' | 'unsaved' | 'load-error' = 'idle';
   let revision = 0;
-  const snapshot = () => Object.freeze({ scores, preferences, status, revision });
+  const snapshot = (): DataSnapshot => Object.freeze({ scores, preferences, status, revision });
   const save = () => {
     if (status === 'load-error') return;
     const value: StoredSnapshot = { version: 1, preferences, scores: scores.map(({ id, score }) => ({ id, title: score.title, originalBpm: score.originalBpm, rawText: score.rawText })) };

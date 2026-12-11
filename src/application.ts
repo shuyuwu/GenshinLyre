@@ -1,9 +1,16 @@
 import { createPractice, type PracticeSnapshot } from './practice';
-import { prepareScore, type ValidScore } from './score';
+import { prepareScore, type ScoreInput, type ValidScore } from './score';
+import type { DataSnapshot, Preferences, SavePreview } from './local-data';
 import { createPlayback, type PlaybackAction, type PlaybackSnapshot } from './playback';
 import type { Input, Sound } from './contracts';
 export type AudioState = 'locked' | 'loading' | 'ready' | 'error';
-export function createApplication(input: Input, sound: Sound, render: (state: AudioState, held: ReadonlySet<string>) => void) {
+export interface LocalData {
+  snapshot(): DataSnapshot;
+  previewSave(input: ScoreInput): SavePreview;
+  applySave(preview: SavePreview, asCopy?: boolean): boolean;
+  setPreferences(next: Preferences): void;
+}
+export function createApplication(input: Input, sound: Sound, data: LocalData, render: (state: AudioState, held: ReadonlySet<string>) => void) {
   let player: ReturnType<typeof createPlayback> | undefined;
   let practice: ReturnType<typeof createPractice> | undefined;
   let practiceListener: (snapshot: PracticeSnapshot, score: ValidScore) => void = () => {};
@@ -56,9 +63,15 @@ export function createApplication(input: Input, sound: Sound, render: (state: Au
   display();
   return {
     control,
+    dataSnapshot: () => data.snapshot(),
+    previewSave: (score: ScoreInput) => data.previewSave(score),
+    applySave: (preview: SavePreview, asCopy = false) => data.applySave(preview, asCopy),
+    setPreferences: (changes: Partial<Preferences>) => data.setPreferences({ ...data.snapshot().preferences, ...changes }),
+    leavePerformance() { control({ type: 'pause', now: performance.now() }); input.clear(); },
     onPractice(listener: typeof practiceListener) { practiceListener = listener; },
     onPlayback(listener: typeof playbackListener) { playbackListener = listener; },
-    async selectScore(score: ValidScore, rate = 1, mode: 'playback' | 'waiting' = 'playback') {
+    async selectScore(score: ValidScore, mode: 'playback' | 'waiting' = 'playback') {
+      const rate = data.snapshot().preferences.rate;
       control({ type: 'pause', now: performance.now() });
       const request = ++generation;
       await initialize();

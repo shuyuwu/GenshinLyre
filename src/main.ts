@@ -11,7 +11,7 @@ const copy = {
   en: { eyebrow: 'WINDSONG · 21 NOTES', title: 'Windsong Lyre', subtitle: 'A little wind. A melody of your own.', mode: 'Free play', intro: 'No score needed. Play your melody with your keyboard or mouse.', enable: 'Enable audio', retry: 'Retry audio loading', locked: 'Enable audio to load all 21 original samples.', loading: 'Loading 21 samples…', ready: 'Ready · Play your melody', error: 'Audio initialization failed. Check your connection and audio device, then retry.', registers: ['High', 'Middle', 'Low'], tip: 'Press to play. Notes ring out naturally after release. Play several keys together.', foot: 'Physical QWERTY positions · Shift keeps the same note · Ctrl / ⌘ / Alt shortcuts stay silent', language: 'Language' },
 };
 const data = createLocalData(createBrowserStorage(), navigator.languages?.[0] ?? navigator.language);
-let language = data.snapshot().preferences.language;
+let language: 'zh' | 'en' = 'en';
 const root = document.querySelector<HTMLDivElement>('#app')!;
 root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><nav aria-label="Navigation"><button id="tab-perform" data-view="perform" aria-current="page"></button><button id="tab-library" data-view="library"></button><button id="tab-settings" data-view="settings"></button></nav></header><main><div class="eyebrow"></div><h1></h1><p class="subtitle"></p><div id="view-perform"><section id="instrument"><div class="section-heading"><h2 id="instrument-heading"></h2><button id="enable"></button></div><p id="intro"></p><div class="audio"><p role="status" aria-live="polite"></p></div><div class="keyboard"></div><p class="tip"></p></section></div><div id="view-library" hidden><section id="library"><div class="section-heading"><h2 id="library-heading"></h2><button id="add-score" class="primary" aria-expanded="false" aria-controls="score-editor"></button></div><p id="library-empty"></p><div id="saved-scores"></div></section><section id="score-editor" hidden></section></div><div id="view-settings" hidden><section id="settings"><h2 id="settings-heading"></h2><label class="setting-row"><span id="language-label"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label><label class="setting-row"><span id="preferred-rate-label"></span><span class="rate-setting"><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></span></label></section></div><p id="save-status" aria-live="polite"></p><footer></footer></main>`;
 type View = 'perform' | 'library' | 'settings';
@@ -19,7 +19,7 @@ let activeView: View = 'perform';
 function showView(view: View) {
   const moveFocus = root.querySelector(`#view-${activeView}`)!.contains(document.activeElement);
   if (activeView === 'perform' && view !== 'perform') {
-    app.control({ type: 'pause', now: performance.now() }); input.clear();
+    app.leavePerformance();
   }
   activeView = view;
   for (const name of ['perform', 'library', 'settings'] as const) {
@@ -77,21 +77,24 @@ function render(state: AudioState, held: ReadonlySet<string>) {
   });
 }
 const input = createBrowserInput(() => activeView === 'perform');
-const app = createApplication(input, createBrowserSound(), render);
+const app = createApplication(input, createBrowserSound(), data, render);
+language = app.dataSnapshot().preferences.language;
+select.value = language;
+app.refresh();
 enable.onclick = () => { void app.initialize(); };
 const editor = mountScoreEditor(root.querySelector<HTMLElement>('#score-editor')!, app.previewScore, language,
-  score => { showView('perform'); void app.selectScore(score, data.snapshot().preferences.rate); },
+  score => { showView('perform'); void app.selectScore(score); },
   score => {
-    const preview = data.previewSave(score);
+    const preview = app.previewSave(score);
     if (preview.duplicateTitle && !window.confirm(language === 'zh'
       ? `曲库中已有名为「${score.title}」的曲谱。是否另存副本？原有曲谱不会被覆盖。`
       : `A score named “${score.title}” already exists. Save a separate copy? The existing score will be kept.`)) return;
-    data.applySave(preview, preview.duplicateTitle); renderLibrary();
-  }, score => { showView('perform'); void app.selectScore(score, data.snapshot().preferences.rate, 'waiting'); });
+    app.applySave(preview, preview.duplicateTitle); renderLibrary();
+  }, score => { showView('perform'); void app.selectScore(score, 'waiting'); });
 const libraryHost = root.querySelector<HTMLElement>('#library')!;
 const settingsHost = root.querySelector<HTMLElement>('#settings')!;
 function renderLibrary() {
-  const { scores, preferences, status } = data.snapshot();
+  const { scores, preferences, status } = app.dataSnapshot();
   const zh = language === 'zh';
   libraryHost.querySelector('#library-heading')!.textContent = zh ? '我的曲谱' : 'My scores';
   const empty = libraryHost.querySelector<HTMLElement>('#library-empty')!;
@@ -119,7 +122,7 @@ function renderLibrary() {
   root.querySelector('#save-status')!.classList.toggle('save-warning', status === 'unsaved' || status === 'load-error');
 }
 function saveRate(rate: number) {
-  data.setPreferences({ ...data.snapshot().preferences, rate }); renderLibrary();
+  app.setPreferences({ rate }); renderLibrary();
 }
 function changeRate(event: Event) {
   const rate = Number((event.target as HTMLInputElement).value) / 100;
@@ -128,7 +131,7 @@ function changeRate(event: Event) {
 settingsHost.querySelector<HTMLInputElement>('#preferred-rate')!.oninput = changeRate;
 
 renderLibrary();
-select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; data.setPreferences({ ...data.snapshot().preferences, language }); app.refresh(); editor.setLanguage(language); renderLibrary(); };
+select.onchange = () => { language = select.value === 'zh' ? 'zh' : 'en'; app.setPreferences({ language }); app.refresh(); editor.setLanguage(language); renderLibrary(); };
 keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
   button.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
@@ -146,7 +149,7 @@ keyboard.querySelectorAll<HTMLButtonElement>('[data-note]').forEach(button => {
   });
 });
 window.addEventListener('pagehide', event => {
-  if (event.persisted) { input.clear(); app.control({ type: 'pause', now: performance.now() }); } else app.dispose();
+  if (event.persisted) { app.leavePerformance(); } else app.dispose();
 });
 
 const playbackHost = document.createElement('section');

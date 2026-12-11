@@ -1,6 +1,20 @@
 import { test, expect } from '@playwright/test';
 import { setLanguage, openEditor } from './ui';
 
+test('leaving performance clears held input before returning to play', async ({ page }) => {
+  await page.goto('/');
+  const key = page.locator('[data-note="A"]');
+  await page.keyboard.down('a');
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#tab-library').click();
+  await page.locator('#tab-perform').click();
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.up('a');
+  await page.keyboard.down('a');
+  await expect(key).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.up('a');
+});
+
 test('three entries keep performance focused and preserve the score draft across views', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-perform')).toHaveAttribute('aria-current', 'page');

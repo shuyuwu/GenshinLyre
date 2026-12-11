@@ -87,10 +87,11 @@ function renderLibrary() {
 function saveRate(rate: number) {
   data.setPreferences({ ...data.snapshot().preferences, rate }); renderLibrary();
 }
-libraryHost.querySelector<HTMLInputElement>('#preferred-rate')!.oninput = event => {
+function changeRate(event: Event) {
   const rate = Number((event.target as HTMLInputElement).value) / 100;
   app.control({ type: 'rate', rate, now: performance.now() }); saveRate(rate);
-};
+}
+libraryHost.querySelector<HTMLInputElement>('#preferred-rate')!.oninput = changeRate;
 libraryHost.querySelector<HTMLInputElement>('#bass-tolerance')!.onchange = event => {
   data.setPreferences({ ...data.snapshot().preferences, bassTolerance: (event.target as HTMLInputElement).checked }); renderLibrary();
 };
@@ -164,8 +165,5 @@ function renderPlayback() {
 }
 app.onPlayback((snapshot, score) => { playbackView = { snapshot, score }; renderPlayback(); });
 for (const type of ['pause', 'resume', 'restart'] as const) playbackHost.querySelector<HTMLButtonElement>(`#${type}-playback`)!.onclick = () => app.control({ type, now: performance.now() });
-playbackHost.querySelector<HTMLInputElement>('#playback-rate')!.oninput = event => {
-  const rate = Number((event.target as HTMLInputElement).value) / 100;
-  app.control({ type: 'rate', rate, now: performance.now() }); saveRate(rate);
-};
+playbackHost.querySelector<HTMLInputElement>('#playback-rate')!.oninput = changeRate;
 select.addEventListener('change', renderPlayback);

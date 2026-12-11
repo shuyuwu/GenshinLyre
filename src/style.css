@@ -11,7 +11,7 @@
 #library { margin-top: 28px; }
 #saved-scores { list-style: none; padding: 0; margin: 22px 0 0; }
 #saved-scores li + li { border-top: 1px solid #e5e8df; }
-.score-preview-actions button { padding: 10px 16px; border: 1px solid #becbc1; border-radius: 7px; background: #f1f4ea; color: #365e50; }
+.score-preview-actions button, #save-score { padding: 10px 16px; border: 1px solid #becbc1; border-radius: 7px; background: #f1f4ea; color: #365e50; }
 .score-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 [hidden] { display: none !important; }
 header { max-width: 1200px; margin: auto; gap: 24px; }
@@ -53,8 +53,22 @@ footer { margin-top: 20px; }
 #delete-score { padding: 10px 16px; border: 1px solid #c77b76; border-radius: 7px; background: #fff1ef; color: #a52e29; }
 #delete-score:hover { background: #fbe1de; border-color: #a52e29; }
 
-.score-manage-actions, .score-perform-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.score-perform-actions { margin-left: auto; }
+.score-perform-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.score-result-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #e5e8df; }
+.score-result-bar > p { flex: 1 1 260px; min-width: 0; margin: 0; font-size: 14px; color: #526e60; overflow-wrap: anywhere; }
+.score-result-bar .score-preview-actions { margin-left: auto; }
+.score-perform-actions button { white-space: nowrap; }
+@media(max-width:650px) {
+  .score-result-bar { flex-direction: column; align-items: stretch; }
+  .score-result-bar > p { flex: auto; }
+  .score-result-bar .score-preview-actions { margin-left: 0; }
+  .score-result-bar .score-perform-actions { width: 100%; }
+  .score-perform-actions button { flex: 1 1 auto; }
+}
+.score-actions > #delete-score { margin-left: auto; }
+.score-preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.score-actions { flex-wrap: wrap; }
+#save-score { background: #365e50; color: white; border-color: #365e50; }
 
 .score-backup { display: grid; gap: 24px; margin-top: 28px; }
 .score-backup section { min-width: 0; }

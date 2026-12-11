@@ -112,3 +112,41 @@ test('failed edit and delete writes preserve complete previous storage and usabl
   expect(data.snapshot()).toMatchObject({ status: 'unsaved', scores: [] });
   expect(storage.read()).toBe(before);
 });
+
+test('retry persists the latest complete memory snapshot only after storage recovers', () => {
+  const storage = memory();
+  const replace = storage.replace;
+  const data = createLocalData(storage, 'en');
+  data.applySave(data.previewSave({ title: 'Original', originalBpm: 60, rawText: '/S/' }));
+  const before = storage.read();
+  storage.replace = () => { throw new Error('Quota'); };
+  const id = data.snapshot().scores[0].id;
+  data.applyEdit(data.previewEdit(id, { title: 'Memory', originalBpm: 120, rawText: '/SD/' }));
+  data.setPreferences({ rate: 0.5, language: 'zh', bassTolerance: true });
+  expect(data.retrySave()).toBe(false);
+  expect(data.snapshot().status).toBe('unsaved');
+  expect(storage.read()).toBe(before);
+  expect(JSON.parse(data.exportScores()).scores).toEqual([{ title: 'Memory', originalBpm: 120, rawText: '/SD/' }]);
+  storage.replace = replace;
+  expect(data.retrySave()).toBe(true);
+  expect(createLocalData(storage, 'en').snapshot()).toMatchObject({ status: 'saved', preferences: { rate: 0.5, language: 'zh', bassTolerance: true }, scores: [{ id, score: { title: 'Memory', duration: 500 } }] });
+});
+
+test('failed reads and unsafe migrations keep old values through changes and retries', () => {
+  for (const raw of ['{', 'null', JSON.stringify({ version: 99 }), JSON.stringify({ version: 1, preferences: { rate: 1, language: 'en', bassTolerance: false }, scores: [{ id: 'bad', title: 'Bad', originalBpm: 60, rawText: '/?/' }] })]) {
+    const storage = memory(); storage.replace(raw);
+    const data = createLocalData(storage, 'en');
+    data.applySave(data.previewSave({ title: 'Session', originalBpm: 60, rawText: '/Q/' }));
+    data.setPreferences({ rate: 0.5, language: 'zh', bassTolerance: true });
+    expect(data.retrySave()).toBe(false);
+    expect(data.snapshot().status).toBe('load-error');
+    expect(storage.read()).toBe(raw);
+    expect(JSON.parse(data.exportScores()).scores[0].title).toBe('Session');
+  }
+  const storage = memory(); storage.replace('unreadable original');
+  storage.read = () => { throw new Error('Blocked'); };
+  const data = createLocalData(storage, 'en');
+  data.setPreferences({ rate: 0.5, language: 'en', bassTolerance: false });
+  expect(data.retrySave()).toBe(false);
+  expect(data.snapshot().status).toBe('load-error');
+});

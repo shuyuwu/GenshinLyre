@@ -9,6 +9,7 @@ export interface LocalData {
   previewImport(raw: string): import('./local-data').ImportPreview;
   applyImport(preview: import('./local-data').ImportPreview, choices?: readonly import('./local-data').ImportChoice[]): boolean;
   snapshot(): DataSnapshot;
+  retrySave(): boolean;
   previewEdit(id: string, input: ScoreInput): import('./local-data').EditPreview;
   applyEdit(preview: import('./local-data').EditPreview): boolean;
   previewDelete(id: string): import('./local-data').DeletePreview;
@@ -71,6 +72,7 @@ export function createApplication(input: Input, sound: Sound, data: LocalData, r
   return {
     control,
     dataSnapshot: () => data.snapshot(),
+    retrySave: () => data.retrySave(),
     exportScores: (ids?: readonly string[]) => data.exportScores(ids),
     previewImport: (raw: string) => data.previewImport(raw),
     applyImport: (preview: import('./local-data').ImportPreview, choices?: readonly import('./local-data').ImportChoice[]) => data.applyImport(preview, choices),

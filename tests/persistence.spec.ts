@@ -154,3 +154,66 @@ test('edit requires valid preview, rejects stale confirmation, reloads and plays
   await page.locator('#tab-library').click();
   await expect(page.locator('#saved-scores button')).toHaveCount(0);
 });
+
+test('retry and export recover in-memory score edits and settings after failed writes', async ({ page }) => {
+  await page.goto('/');
+  await setLanguage(page, 'en');
+  await openEditor(page);
+  await page.locator('#score-title').fill('Original');
+  await page.locator('#score-text').fill('/S/');
+  await page.locator('#preview-score').click();
+  await page.locator('#save-score').click();
+  const before = await page.evaluate(() => localStorage.getItem('genshin-lyre.snapshot'));
+  await page.evaluate(() => {
+    const replace = Storage.prototype.setItem;
+    (window as any).restoreStorage = () => { Storage.prototype.setItem = replace; };
+    Storage.prototype.setItem = () => { throw new Error('Quota'); };
+  });
+  await page.locator('#saved-scores button').click();
+  await page.locator('#score-title').fill('Memory');
+  await page.locator('#score-text').fill('/SD/');
+  await page.locator('#preview-score').click();
+  await page.locator('#save-score').click();
+  await page.locator('#tab-settings').click();
+  await page.locator('#preferred-rate').fill('50');
+  await page.locator('#retry-save').click();
+  await expect(page.locator('#save-status')).toContainText('Not saved');
+  expect(await page.evaluate(() => localStorage.getItem('genshin-lyre.snapshot'))).toBe(before);
+  await setLanguage(page, 'zh');
+  await expect(page.locator('#save-status')).toContainText('当前更改尚未保存');
+  await page.locator('#tab-library').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#export-scores').click();
+  const stream = await (await download).createReadStream();
+  const chunks = []; for await (const chunk of stream!) chunks.push(chunk);
+  expect(JSON.parse(Buffer.concat(chunks).toString()).scores).toEqual([{ title: 'Memory', originalBpm: 60, rawText: '/SD/' }]);
+  await page.evaluate(() => (window as any).restoreStorage());
+  await page.getByRole('button', { name: '重试保存', exact: true }).click();
+  await expect(page.locator('#save-status')).toHaveText('已保存到此浏览器');
+  await expect(page.locator('#retry-save')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#preferred-rate')).toHaveValue('50');
+  await page.locator('#tab-library').click();
+  await page.locator('#saved-scores button').click();
+  await expect(page.locator('#score-title')).toHaveValue('Memory');
+  await expect(page.locator('#score-text')).toHaveValue('/SD/');
+});
+
+test('unknown stored data stays intact while session scores remain exportable', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('genshin-lyre.snapshot')) localStorage.setItem('genshin-lyre.snapshot', '{"version":99,"recoverable":"old data"}');
+  });
+  await page.goto('/');
+  await setLanguage(page, 'en');
+  await openEditor(page);
+  await page.locator('#score-title').fill('Session');
+  await page.locator('#score-text').fill('/Q/');
+  await page.locator('#preview-score').click();
+  await page.locator('#save-score').click();
+  await expect(page.locator('#save-status')).toContainText('Loading failed');
+  await expect(page.locator('#save-status')).toContainText('Safe migration is unavailable');
+  await expect(page.locator('#retry-save')).toBeHidden();
+  await expect(page.locator('#export-scores')).toBeEnabled();
+  await expect(page.locator('#saved-scores button')).toContainText('Session');
+  expect(await page.evaluate(() => localStorage.getItem('genshin-lyre.snapshot'))).toBe('{"version":99,"recoverable":"old data"}');
+});

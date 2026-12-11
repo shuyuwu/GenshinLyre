@@ -48,6 +48,11 @@ export function createLocalData(storage: SnapshotStorage, browserLanguage: strin
   } catch { status = 'load-error'; }
   return {
     snapshot,
+    retrySave() {
+      // A failed load has no trusted baseline; never replace the unreadable snapshot.
+      save();
+      return status === 'saved';
+    },
     exportScores(ids?: readonly string[]) {
       return JSON.stringify({ version: 1, scores: scores.filter(entry => !ids || ids.includes(entry.id)).map(({ score }) => ({ title: score.title, originalBpm: score.originalBpm, rawText: score.rawText })) }, null, 2);
     },

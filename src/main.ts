@@ -14,7 +14,7 @@ const copy = {
 const data = createLocalData(createBrowserStorage(), navigator.languages?.[0] ?? navigator.language);
 let language: 'zh' | 'en' = 'en';
 const root = document.querySelector<HTMLDivElement>('#app')!;
-root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><nav aria-label="Navigation"><button id="tab-perform" data-view="perform" aria-current="page"></button><button id="tab-library" data-view="library"></button><button id="tab-settings" data-view="settings"></button></nav></header><main><div class="eyebrow"></div><h1></h1><p class="subtitle"></p><div id="view-perform"><section id="instrument"><div class="section-heading"><h2 id="instrument-heading"></h2><button id="enable"></button></div><p id="intro"></p><div class="audio"><p role="status" aria-live="polite"></p></div><div class="keyboard"></div><p class="tip"></p></section></div><div id="view-library" hidden><section id="library"><div class="section-heading"><h2 id="library-heading"></h2><button id="add-score" class="primary" aria-expanded="false" aria-controls="score-editor"></button></div><p id="library-empty"></p><ul id="saved-scores"></ul></section><section id="score-editor" hidden></section></div><div id="view-settings" hidden><section id="settings"><h2 id="settings-heading"></h2><label class="setting-row"><span id="language-label"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label><label class="setting-row"><span id="preferred-rate-label"></span><span class="rate-setting"><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></span></label></section></div><p id="save-status" aria-live="polite"></p><footer></footer></main>`;
+root.innerHTML = `<header><span class="brand">♧ <span id="brand"></span></span><nav aria-label="Navigation"><button id="tab-perform" data-view="perform" aria-current="page"></button><button id="tab-library" data-view="library"></button><button id="tab-settings" data-view="settings"></button></nav></header><main><div class="eyebrow"></div><h1></h1><p class="subtitle"></p><div id="view-perform"><section id="instrument"><div class="section-heading"><h2 id="instrument-heading"></h2><button id="enable"></button></div><p id="intro"></p><div class="audio"><p role="status" aria-live="polite"></p></div><div class="keyboard"></div><p class="tip"></p></section></div><div id="view-library" hidden><section id="library"><div class="section-heading"><h2 id="library-heading"></h2><button id="add-score" class="primary" aria-expanded="false" aria-controls="score-editor"></button></div><p id="library-empty"></p><ul id="saved-scores"></ul></section><section id="score-editor" hidden></section></div><div id="view-settings" hidden><section id="settings"><h2 id="settings-heading"></h2><label class="setting-row"><span id="language-label"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label><label class="setting-row"><span id="preferred-rate-label"></span><span class="rate-setting"><input id="preferred-rate" type="range" min="25" max="150" step="5"><span id="preferred-rate-value"></span></span></label></section></div><p id="save-status" aria-live="polite"></p><button id="retry-save" class="secondary" hidden></button><footer></footer></main>`;
 type View = 'perform' | 'library' | 'settings';
 let activeView: View = 'perform';
 function showView(view: View) {
@@ -157,9 +157,13 @@ function renderLibrary() {
   root.querySelector('#save-status')!.textContent = ({
     idle: zh ? '尚无已保存的数据' : 'No saved data yet',
     saved: zh ? '已保存到此浏览器' : 'Saved in this browser',
-    unsaved: zh ? '尚未保存：写入失败，本次数据仍可使用。' : 'Not saved: writing failed. Your data is still available for this session.',
-    'load-error': zh ? '载入失败：原有数据未被覆盖，本次更改尚未保存。' : 'Loading failed: existing data was preserved. Changes in this session are not saved.',
+    unsaved: zh ? '当前更改尚未保存：写入失败，可继续使用、重试保存或导出曲谱备份。' : 'Not saved: writing failed. Continue this session, retry saving or export a score backup.',
+    'load-error': zh ? '载入失败：原有数据未被覆盖，本次更改尚未保存。无法安全迁移，请导出曲谱备份以保留本次更改。' : 'Loading failed: existing data was preserved. Changes in this session are not saved. Safe migration is unavailable; export a score backup to keep these changes.',
   })[status];
+  const retry = root.querySelector<HTMLButtonElement>('#retry-save')!;
+  retry.hidden = status !== 'unsaved';
+  retry.textContent = zh ? '重试保存' : 'Retry saving';
+  retry.onclick = () => { app.retrySave(); renderLibrary(); };
   root.querySelector('#save-status')!.classList.toggle('save-warning', status === 'unsaved' || status === 'load-error');
 }
 function saveRate(rate: number) {
